@@ -1,0 +1,32 @@
+import data from "@/contracts/deployments.json";
+import type { Address } from "viem";
+import type { NetworkName } from "./latch/chains";
+
+export type Deployment = {
+  chainId: number;
+  deployedAt: string | null;
+  contracts: Partial<
+    Record<
+      | "MLDSA44Verifier"
+      | "SLHDSASha2128sVerifier"
+      | "LatchAccountFactory"
+      | "LatchHybridFactory"
+      | "LatchControllerFactory",
+      { address: Address; tx?: string; block?: number }
+    >
+  >;
+  implementations?: Record<string, Address>;
+  demo?: Record<string, Address | string>;
+};
+
+// NEXT_PUBLIC_LOCAL_DEPLOYMENTS (JSON of one Deployment) replaces the testnet entry: used only for local test chains.
+const local = process.env.NEXT_PUBLIC_LOCAL_DEPLOYMENTS;
+
+export function deployments(): Record<NetworkName, Deployment> {
+  const d = data as Record<NetworkName, Deployment>;
+  return local ? { ...d, testnet: JSON.parse(local) as Deployment } : d;
+}
+
+export function isLive(network: NetworkName) {
+  return Object.keys(deployments()[network]?.contracts ?? {}).length > 0;
+}

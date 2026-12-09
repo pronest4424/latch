@@ -1,0 +1,656 @@
+{
+  "updatedAt": "2026-12-08T18:00:58.303Z",
+  "releaseStage": "testnet",
+  "audited": false,
+  "algorithm": {
+    "primary": "ML-DSA-44 (NIST FIPS 204), pure mode, context \"latch/v1\"",
+    "secondary": "SLH-DSA-SHA2-128s (NIST FIPS 205), pure mode, context \"latch/v1\" (hybrid accounts)",
+    "signingLibrary": "@noble/post-quantum 0.8.0",
+    "verifier": "Latch's own Solidity/Yul verifiers (contracts/src/verifiers), cross-checked against @noble/post-quantum signatures",
+    "nistCategory": "ML-DSA-44: category 2; SLH-DSA-SHA2-128s: category 1"
+  },
+  "compiler": {
+    "solc": "0.8.28",
+    "evmVersion": "paris",
+    "optimizer": true,
+    "optimizerRuns": 200
+  },
+  "gas": [
+    {
+      "id": "ecrecover",
+      "operation": "ECDSA ecrecover precompile (for comparison)",
+      "gas": 3000,
+      "note": "fixed precompile cost"
+    },
+    {
+      "id": "mldsa44.verify",
+      "operation": "ML-DSA-44 verify from the 1,312-byte public key",
+      "gas": 9326301,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "mldsa44.expandKey",
+      "operation": "ML-DSA-44 key expansion (once per key, at creation)",
+      "gas": 7252963,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "mldsa44.verifyExpanded",
+      "operation": "ML-DSA-44 verify from the stored expanded key (what accounts use)",
+      "gas": 2466646,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "slh128s.verify",
+      "operation": "SLH-DSA-SHA2-128s verify",
+      "gas": 1031920,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "account.create",
+      "operation": "Create an account (stores key + expanded key)",
+      "gas": 10922053,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "hybrid.create",
+      "operation": "Create a hybrid account",
+      "gas": 10946801,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "controller.create",
+      "operation": "Create a controller",
+      "gas": 10915099,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "account.execute",
+      "operation": "Account execute (ETH transfer + one call)",
+      "gas": 2669558,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "account.erc1271",
+      "operation": "Account ERC-1271 isValidSignature",
+      "gas": 2493633,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "hybrid.execute",
+      "operation": "Hybrid execute (ETH transfer, both signatures)",
+      "gas": 3739481,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "controller.queue",
+      "operation": "Controller queue (signed)",
+      "gas": 2603281,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "controller.cancel",
+      "operation": "Controller cancel (signed)",
+      "gas": 2567624,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "controller.execute",
+      "operation": "Controller execute after the delay",
+      "gas": 63756,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    }
+  ],
+  "deployGas": [],
+  "suites": [
+    {
+      "name": "E2ETest",
+      "file": "test/E2E.t.sol",
+      "passed": 8,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_account_digestCrossCheck",
+          "ok": true,
+          "gas": 52082595
+        },
+        {
+          "name": "test_account_erc1271",
+          "ok": true,
+          "gas": 34839605
+        },
+        {
+          "name": "test_account_executeRotateExecute",
+          "ok": true,
+          "gas": 76709152
+        },
+        {
+          "name": "test_account_tamperedSignatureOrCallsFail",
+          "ok": true,
+          "gas": 34131950
+        },
+        {
+          "name": "test_account_wrongChainFails",
+          "ok": true,
+          "gas": 26634393
+        },
+        {
+          "name": "test_controller_fullFlow",
+          "ok": true,
+          "gas": 63779319
+        },
+        {
+          "name": "test_hybrid_erc1271",
+          "ok": true,
+          "gas": 32718596
+        },
+        {
+          "name": "test_hybrid_execute",
+          "ok": true,
+          "gas": 38605353
+        }
+      ]
+    },
+    {
+      "name": "FactoriesTest",
+      "file": "test/Factories.t.sol",
+      "passed": 5,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_account_addressIsBoundToKeyAndSetup",
+          "ok": true,
+          "gas": 19225606
+        },
+        {
+          "name": "test_account_counterfactualFunds",
+          "ok": true,
+          "gas": 3948834
+        },
+        {
+          "name": "test_account_predictEqualsDeployed_andIdempotent",
+          "ok": true,
+          "gas": 4297971
+        },
+        {
+          "name": "test_controller_predictEqualsDeployed",
+          "ok": true,
+          "gas": 4224124
+        },
+        {
+          "name": "test_hybrid_predictEqualsDeployed",
+          "ok": true,
+          "gas": 4255847
+        }
+      ]
+    },
+    {
+      "name": "GasBench",
+      "file": "test/Gas.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_gasTable",
+          "ok": true,
+          "gas": 162896558
+        }
+      ]
+    },
+    {
+      "name": "LatchAccountTest",
+      "file": "test/LatchAccount.t.sol",
+      "passed": 29,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_cannotInitializeTwice",
+          "ok": true,
+          "gas": 145344
+        },
+        {
+          "name": "test_dailyLimit_enforcedAndResetsDaily",
+          "ok": true,
+          "gas": 1328902
+        },
+        {
+          "name": "test_dailyLimit_fromFactory",
+          "ok": true,
+          "gas": 3871698
+        },
+        {
+          "name": "test_dailyLimit_lowerIsImmediate",
+          "ok": true,
+          "gas": 1004912
+        },
+        {
+          "name": "test_dailyLimit_raiseIsDelayed",
+          "ok": true,
+          "gas": 646979
+        },
+        {
+          "name": "test_dailyLimit_unlimitedIsARaise_andCancel",
+          "ok": true,
+          "gas": 767718
+        },
+        {
+          "name": "test_erc1271",
+          "ok": true,
+          "gas": 568120
+        },
+        {
+          "name": "test_executeDigestMatchesSpec",
+          "ok": true,
+          "gas": 22806
+        },
+        {
+          "name": "test_execute_boundToAccount",
+          "ok": true,
+          "gas": 4140041
+        },
+        {
+          "name": "test_execute_boundToChain",
+          "ok": true,
+          "gas": 207222
+        },
+        {
+          "name": "test_execute_deadline",
+          "ok": true,
+          "gas": 302135
+        },
+        {
+          "name": "test_execute_failingCallRevertsAll",
+          "ok": true,
+          "gas": 286338
+        },
+        {
+          "name": "test_execute_happyPath",
+          "ok": true,
+          "gas": 383752
+        },
+        {
+          "name": "test_execute_nonceBumpedBeforeCalls",
+          "ok": true,
+          "gas": 1116715
+        },
+        {
+          "name": "test_execute_relayerCannotAlterAnything",
+          "ok": true,
+          "gas": 743619
+        },
+        {
+          "name": "test_execute_replayFails",
+          "ok": true,
+          "gas": 352686
+        },
+        {
+          "name": "test_execute_wrongKey",
+          "ok": true,
+          "gas": 128570
+        },
+        {
+          "name": "test_initialState",
+          "ok": true,
+          "gas": 305865
+        },
+        {
+          "name": "test_receiveEth",
+          "ok": true,
+          "gas": 42757
+        },
+        {
+          "name": "test_recovery_badKeyLength",
+          "ok": true,
+          "gas": 35810
+        },
+        {
+          "name": "test_recovery_delayBounds",
+          "ok": true,
+          "gas": 7903040
+        },
+        {
+          "name": "test_recovery_disabledWithoutGuardian",
+          "ok": true,
+          "gas": 310220
+        },
+        {
+          "name": "test_recovery_fullFlow",
+          "ok": true,
+          "gas": 4506421
+        },
+        {
+          "name": "test_recovery_setGuardianClearsPending",
+          "ok": true,
+          "gas": 766384
+        },
+        {
+          "name": "test_recovery_vetoedBySignedSelfCall",
+          "ok": true,
+          "gas": 763246
+        },
+        {
+          "name": "test_rejectsBadPublicKeyLength",
+          "ok": true,
+          "gas": 119670
+        },
+        {
+          "name": "test_rotateKey_onlySelf",
+          "ok": true,
+          "gas": 134749
+        },
+        {
+          "name": "test_rotateKey_viaExecute",
+          "ok": true,
+          "gas": 4241232
+        },
+        {
+          "name": "test_selfCallsRequireSelf",
+          "ok": true,
+          "gas": 107829
+        }
+      ]
+    },
+    {
+      "name": "LatchControllerTest",
+      "file": "test/LatchController.t.sol",
+      "passed": 11,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_cancel",
+          "ok": true,
+          "gas": 853170
+        },
+        {
+          "name": "test_cannotInitializeTwice",
+          "ok": true,
+          "gas": 297035
+        },
+        {
+          "name": "test_digestsMatchSpec",
+          "ok": true,
+          "gas": 38080
+        },
+        {
+          "name": "test_executeWithValue_andFailurePropagates",
+          "ok": true,
+          "gas": 594523
+        },
+        {
+          "name": "test_factoryDelayBounds",
+          "ok": true,
+          "gas": 7843844
+        },
+        {
+          "name": "test_grace",
+          "ok": true,
+          "gas": 372097
+        },
+        {
+          "name": "test_initialState",
+          "ok": true,
+          "gas": 279212
+        },
+        {
+          "name": "test_queueExecute_asOwner",
+          "ok": true,
+          "gas": 495083
+        },
+        {
+          "name": "test_queue_rejections",
+          "ok": true,
+          "gas": 754503
+        },
+        {
+          "name": "test_rotateKey_viaQueue",
+          "ok": true,
+          "gas": 4370394
+        },
+        {
+          "name": "test_setDelay_onlyViaQueue_andBounds",
+          "ok": true,
+          "gas": 879201
+        }
+      ]
+    },
+    {
+      "name": "LatchHybridAccountTest",
+      "file": "test/LatchHybridAccount.t.sol",
+      "passed": 8,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_dailyLimit_appliesToHybrid",
+          "ok": true,
+          "gas": 4047127
+        },
+        {
+          "name": "test_erc1271",
+          "ok": true,
+          "gas": 367043
+        },
+        {
+          "name": "test_execute_needsBothSignatures",
+          "ok": true,
+          "gas": 797488
+        },
+        {
+          "name": "test_initialState",
+          "ok": true,
+          "gas": 253093
+        },
+        {
+          "name": "test_recovery_cancelClearsSlh",
+          "ok": true,
+          "gas": 717049
+        },
+        {
+          "name": "test_recovery_replacesBothKeys",
+          "ok": true,
+          "gas": 4152304
+        },
+        {
+          "name": "test_rejectsZeroSlhKey",
+          "ok": true,
+          "gas": 3824553
+        },
+        {
+          "name": "test_rotateKeys_onlySelf_andViaExecute",
+          "ok": true,
+          "gas": 4218179
+        }
+      ]
+    },
+    {
+      "name": "MLDSA44VerifierTest",
+      "file": "test/MLDSA44Verifier.t.sol",
+      "passed": 18,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "testFuzz_rejectsBitFlips",
+          "ok": true,
+          "gas": 20238414,
+          "fuzzRuns": 24
+        },
+        {
+          "name": "testFuzz_rejectsMessageBitFlips",
+          "ok": true,
+          "gas": 20140591,
+          "fuzzRuns": 16
+        },
+        {
+          "name": "test_acceptsAllFixtures",
+          "ok": true,
+          "gas": 323682825
+        },
+        {
+          "name": "test_acceptsAllFixturesExpanded",
+          "ok": true,
+          "gas": 330908302
+        },
+        {
+          "name": "test_acceptsContextOf255Bytes",
+          "ok": true,
+          "gas": 125056255
+        },
+        {
+          "name": "test_expandKeyRevertsOnBadLength",
+          "ok": true,
+          "gas": 15066
+        },
+        {
+          "name": "test_expandKeyStartsWithTr",
+          "ok": true,
+          "gas": 25320000
+        },
+        {
+          "name": "test_gas_verify",
+          "ok": true,
+          "gas": 20139059
+        },
+        {
+          "name": "test_gas_verifyExpanded",
+          "ok": true,
+          "gas": 20529778
+        },
+        {
+          "name": "test_rejectsChangedHint",
+          "ok": true,
+          "gas": 30227097
+        },
+        {
+          "name": "test_rejectsFlippedChallenge",
+          "ok": true,
+          "gas": 57491611
+        },
+        {
+          "name": "test_rejectsFlippedZ",
+          "ok": true,
+          "gas": 57490398
+        },
+        {
+          "name": "test_rejectsMalformedHints",
+          "ok": true,
+          "gas": 19072851
+        },
+        {
+          "name": "test_rejectsWrongContext",
+          "ok": true,
+          "gas": 38801428
+        },
+        {
+          "name": "test_rejectsWrongLengths",
+          "ok": true,
+          "gas": 11399398
+        },
+        {
+          "name": "test_rejectsWrongMessage",
+          "ok": true,
+          "gas": 29470556
+        },
+        {
+          "name": "test_rejectsWrongPublicKey",
+          "ok": true,
+          "gas": 51457123
+        },
+        {
+          "name": "test_rejectsZNormOutOfRange",
+          "ok": true,
+          "gas": 20952257
+        }
+      ]
+    },
+    {
+      "name": "SLHDSASha2128sVerifierTest",
+      "file": "test/SLHDSASha2128sVerifier.t.sol",
+      "passed": 6,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "testFuzz_rejectsBitFlips",
+          "ok": true,
+          "gas": 5220151,
+          "fuzzRuns": 32
+        },
+        {
+          "name": "test_acceptsAllFixtures",
+          "ok": true,
+          "gas": 15925571
+        },
+        {
+          "name": "test_gas_verify",
+          "ok": true,
+          "gas": 5196154
+        },
+        {
+          "name": "test_rejectsEachRegion",
+          "ok": true,
+          "gas": 13647015
+        },
+        {
+          "name": "test_rejectsWrongLengths",
+          "ok": true,
+          "gas": 5754770
+        },
+        {
+          "name": "test_rejectsWrongMessageContextKey",
+          "ok": true,
+          "gas": 14516177
+        }
+      ]
+    }
+  ],
+  "sizes": [
+    {
+      "contract": "MLDSA44Verifier",
+      "runtimeBytes": 8497,
+      "initBytes": 8528
+    },
+    {
+      "contract": "SLHDSASha2128sVerifier",
+      "runtimeBytes": 1536,
+      "initBytes": 1567
+    },
+    {
+      "contract": "LatchAccount",
+      "runtimeBytes": 8625,
+      "initBytes": 8791
+    },
+    {
+      "contract": "LatchHybridAccount",
+      "runtimeBytes": 9627,
+      "initBytes": 9850
+    },
+    {
+      "contract": "LatchController",
+      "runtimeBytes": 5827,
+      "initBytes": 5993
+    },
+    {
+      "contract": "LatchAccountFactory",
+      "runtimeBytes": 1646,
+      "initBytes": 10691
+    },
+    {
+      "contract": "LatchHybridFactory",
+      "runtimeBytes": 1758,
+      "initBytes": 11923
+    },
+    {
+      "contract": "LatchControllerFactory",
+      "runtimeBytes": 1516,
+      "initBytes": 7763
+    }
+  ],
+  "limitations": [
+    "Not independently audited. Treat as testnet software.",
+    "Verifiers are tested against @noble/post-quantum signatures and tampered variants, not against the official NIST ACVP vectors.",
+    "Post-quantum verification costs millions of gas (see the table); creating an account costs about 11M gas once because it stores the expanded key.",
+    "The daily limit counts native ETH only; ERC-20 transfers are not limited.",
+    "Rotating a controller key does not cancel operations already queued; cancel them explicitly.",
+    "An opId can never be queued twice; use a new salt for a repeat change.",
+    "The relaying wallet is an ordinary ECDSA wallet. It cannot authorise anything, but it can refuse to relay (censorship); any other wallet can relay instead.",
+    "Robinhood Chain itself, its sequencer and its bridge still rely on classical cryptography. Latch protects contract authority, not the chain."
+  ]
+}

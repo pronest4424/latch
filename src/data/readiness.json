@@ -1,0 +1,671 @@
+{
+  "checkedAt": "2026-12-09",
+  "method": "Status rule, applied to primary sources checked on 2026-12-09. ready = users can hold funds under a post-quantum signature natively on mainnet AND block production/consensus does not depend on a quantum-vulnerable signature. in-progress = some post-quantum signature capability is live on mainnet (native, or a publicly announced contract deployment), OR an official implementation runs on a public devnet/testnet, OR a PQ-enabling change is scheduled for a named mainnet upgrade. planned = an official roadmap, statement or draft proposal (EIP/BIP/SIMD/CIP/AIP/HIP etc.) exists, but nothing beyond private prototypes is running. not-started = no official proposal or roadmap found in primary sources. Testnet-only smart-contract deployments by third parties do not count. 'unknown' means we could not verify the item.",
+  "context": [
+    {
+      "fact": "NIST approved its first three post-quantum standards on Aug 13, 2024: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA).",
+      "source": "NIST CSRC news",
+      "url": "https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved"
+    },
+    {
+      "fact": "FIPS 206 (FN-DSA, derived from Falcon) is not yet published: NIST's final IR 8547 (Oct 2026) says NIST 'is developing' it, and a Sept 28, 2026 NIST forum post still describes producing a draft.",
+      "source": "NIST pqc-forum, 'New plan for FN-DSA' (R. Perlner, 2026-09-28)",
+      "url": "https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ"
+    },
+    {
+      "fact": "NIST IR 8547 (final, Oct 27, 2026): all quantum-vulnerable digital signatures (ECDSA, EdDSA, RSA, at 112- and 128-bit strength) are deprecated after 2030 and disallowed under NIST standards after 2035.",
+      "source": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards, Table 2 and Sec. 4.1.1",
+      "url": "https://doi.org/10.6028/NIST.IR.8547"
+    },
+    {
+      "fact": "Shor (1994) showed a quantum computer can factor integers and compute discrete logarithms in polynomial time, which breaks RSA and elliptic-curve signatures.",
+      "source": "P. W. Shor, FOCS 1994 (journal version: SIAM J. Comput. 1997, doi:10.1137/S0097539795293172)",
+      "url": "https://doi.org/10.1109/SFCS.1994.365700"
+    },
+    {
+      "fact": "A 2026 estimate puts breaking 256-bit elliptic-curve keys (the secp256k1 problem) at under 1,200 logical qubits and 90M Toffoli gates, or under 500k physical qubits running for minutes on superconducting hardware.",
+      "source": "Babbush, Zalcman, Gidney et al., arXiv:2603.28846 (2026)",
+      "url": "https://arxiv.org/abs/2603.28846"
+    },
+    {
+      "fact": "Mosca's rule: if the years data must stay secure (x) plus the years needed to migrate (y) exceed the years until a cryptographically relevant quantum computer exists (z), the migration is already late.",
+      "source": "M. Mosca, IEEE Security & Privacy 16(5), 2018",
+      "url": "https://doi.org/10.1109/MSP.2018.3761723"
+    }
+  ],
+  "chains": [
+    {
+      "id": "robinhood-chain",
+      "name": "Robinhood Chain",
+      "chainId": 4663,
+      "accountSig": "secp256k1 ECDSA (EVM accounts); ERC-4337 smart accounts supported",
+      "consensusSig": "n/a (L2 sequencer; built on Arbitrum Dedicated Blockchains, settles to Ethereum)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "A smart account could verify ML-DSA/Falcon in a contract, but we found no PQ verifier or PQ account deployed on Robinhood Chain.",
+        "url": "https://docs.robinhood.com/chain"
+      },
+      "roadmap": [],
+      "exposure": "Address is a hash of the public key, but the key can be recovered from the first signed transaction.",
+      "status": "not-started",
+      "statusNote": "No Robinhood Chain PQ statement found; protocol upgrades would come via the Arbitrum stack (see Arbitrum One).",
+      "sources": [
+        "https://docs.robinhood.com/chain",
+        "https://docs.robinhood.com/chain/connecting",
+        "https://ethereum.org/en/developers/docs/accounts/",
+        "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      ]
+    },
+    {
+      "id": "ethereum",
+      "name": "Ethereum",
+      "chainId": 1,
+      "accountSig": "secp256k1 ECDSA (EOAs)",
+      "consensusSig": "BLS12-381 (validators)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "Solidity ML-DSA/Falcon verifiers and PQ smart accounts exist (ZKNox, EF Kohaku pq-account) but are unaudited and published deployments are on Sepolia testnets only.",
+        "url": "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      },
+      "roadmap": [
+        {
+          "title": "EIP-8141: Frame Transaction (native off-ramp to PQ signature schemes); Scheduled for Inclusion in Hegota (EIP-8081)",
+          "status": "Draft / SFI Hegota",
+          "url": "https://eips.ethereum.org/EIPS/eip-8141",
+          "date": "2026-01-29"
+        },
+        {
+          "title": "EIP-8051: Precompile for ML-DSA signature verification",
+          "status": "Draft",
+          "url": "https://eips.ethereum.org/EIPS/eip-8051",
+          "date": "2025-10-15"
+        },
+        {
+          "title": "EIP-8052: Precompile for Falcon support",
+          "status": "Draft",
+          "url": "https://eips.ethereum.org/EIPS/eip-8052",
+          "date": "2025-10-17"
+        },
+        {
+          "title": "EIP-8355: Precompiles for ML-DSA verification (levels II/III/V)",
+          "status": "Draft; Declined for Hegota",
+          "url": "https://eips.ethereum.org/EIPS/eip-8355",
+          "date": "2026-07-30"
+        },
+        {
+          "title": "EF Protocol priorities: L1 quantum-resistant across execution, consensus and data by Dec 2029 (target)",
+          "status": "Target",
+          "url": "https://blog.ethereum.org/2026/09/07/protocol-priorities",
+          "date": "2026-09-07"
+        },
+        {
+          "title": "EF goal: help Ethereum reach post-quantum security before end of 2027 ('a goal, not a confirmed upgrade date')",
+          "status": "Goal",
+          "url": "https://ethereum.org/en/roadmap/future-proofing/",
+          "date": "2026-12-02"
+        },
+        {
+          "title": "PQ roadmap: I* PQ key registry, J* PQ signature precompiles, L* PQ attestations + leanVM",
+          "status": "Roadmap (no fork dates)",
+          "url": "https://pq.ethereum.org/",
+          "date": "2026-06-27"
+        }
+      ],
+      "exposure": "Address is a hash of the public key, but any signed transaction reveals the key; accounts that never sent a transaction are not directly exposed.",
+      "status": "in-progress",
+      "statusNote": "PQ-capable frame transactions (EIP-8141) are scheduled for Hegota; PQ precompiles still draft; no native PQ accounts yet.",
+      "sources": [
+        "https://ethereum.org/en/developers/docs/accounts/",
+        "https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md",
+        "https://pq.ethereum.org/",
+        "https://eips.ethereum.org/EIPS/eip-8081",
+        "https://ethereum.org/en/roadmap/future-proofing/",
+        "https://github.com/ZKNoxHQ/ETHFALCON"
+      ]
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "chainId": null,
+      "accountSig": "secp256k1 ECDSA and Schnorr (BIP-340, Taproot)",
+      "consensusSig": "n/a (proof-of-work; no validator signatures)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "No post-quantum signature opcode or output type is active on mainnet.",
+        "url": "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
+      },
+      "roadmap": [
+        {
+          "title": "BIP-360: Pay-to-Merkle-Root (P2MR), SegWit v2 output without the Taproot key path (merged to BIPs repo 2026-02-11)",
+          "status": "Draft (not activated)",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki",
+          "date": "2024-12-18"
+        },
+        {
+          "title": "BIP-361: Post Quantum Migration and Legacy Signature Sunset (requires a PQ signature BIP, TBD)",
+          "status": "Draft",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+          "date": "2026-02-11"
+        }
+      ],
+      "exposure": "P2PK outputs, reused addresses and Taproot (P2TR) outputs expose keys long-term; other types reveal the key when spent (mempool window).",
+      "status": "planned",
+      "statusNote": "BIP-360 and BIP-361 are drafts; no PQ signature scheme is specified or scheduled for activation.",
+      "sources": [
+        "https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki",
+        "https://bitcoin.org/bitcoin.pdf",
+        "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki",
+        "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki"
+      ]
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "chainId": null,
+      "accountSig": "Ed25519",
+      "consensusSig": "BLS12-381 aggregate votes (Alpenglow, live on mainnet)",
+      "pqUserPath": {
+        "value": "partial",
+        "note": "Open-source Winternitz (hash-based) vault program exists; its reference program ID was not found on mainnet and it is unaudited.",
+        "url": "https://github.com/blueshift-gg/solana-winternitz-vault"
+      },
+      "roadmap": [
+        {
+          "title": "Anza Phase 1: PQ Key Registry linking Ed25519 wallets to PQ keys, target Mar 31, 2027; Phase 2: PQ consensus by end of 2027",
+          "status": "Planned (private prototype)",
+          "url": "https://anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era",
+          "date": "2026-12-03"
+        },
+        {
+          "title": "Quantumglow: Alpenglow with hash-based Ax (XMSS-style) votes replacing BLS",
+          "status": "Research proposal",
+          "url": "https://www.anza.xyz/blog/quantumglow-will-solana%E2%80%99s-performance-survive-quantum-computing",
+          "date": "2026-07-30"
+        },
+        {
+          "title": "SIMD-0461: Falcon signature verification syscall",
+          "status": "Closed (not merged)",
+          "url": "https://github.com/solana-foundation/solana-improvement-documents/pull/461",
+          "date": "2026-02-01"
+        },
+        {
+          "title": "SIMD-0579: Keccak-p[1600] syscall (cheaper on-chain PQ verification)",
+          "status": "Idea",
+          "url": "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0579-keccak-p1600-syscall.md",
+          "date": "2026-07-08"
+        },
+        {
+          "title": "SIMD-0742: Increase TxV1 size limit to 8192 bytes",
+          "status": "Draft",
+          "url": "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0742-increase-txv1-size-limit.md",
+          "date": "2026-11-30"
+        }
+      ],
+      "exposure": "Every address is the raw Ed25519 public key, so all keys are exposed from creation.",
+      "status": "planned",
+      "statusNote": "Dated targets and a private Falcon-512 prototype; nothing on a public network yet.",
+      "sources": [
+        "https://anza.xyz/blog/solanas-post-quantum-path-in-the-ai-era",
+        "https://www.anza.xyz/blog/securing-solana-against-a-powerful-quantum-adversary",
+        "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0326-alpenglow.md",
+        "https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0387-bls-pubkey-management-in-vote-account.md",
+        "https://github.com/blueshift-gg/solana-winternitz-vault"
+      ]
+    },
+    {
+      "id": "arbitrum-one",
+      "name": "Arbitrum One",
+      "chainId": 42161,
+      "accountSig": "secp256k1 ECDSA (EVM accounts)",
+      "consensusSig": "n/a (L2 sequencer; assertions settled on Ethereum)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "Contract-level ML-DSA/Falcon accounts are possible; EF Kohaku pq-account is deployed on Arbitrum Sepolia only, none found on mainnet.",
+        "url": "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      },
+      "roadmap": [
+        {
+          "title": "Offchain Labs: 'Post-Quantum Cryptography for Arbitrum' (PQ working group; SPHINCS-family favored; roadmap to follow, DAO decides)",
+          "status": "Announcement, no proposal",
+          "url": "https://x.com/Offchain/status/2128900230288654493",
+          "date": "2026-12-04"
+        }
+      ],
+      "exposure": "Same as Ethereum: the key is recoverable from any signed transaction.",
+      "status": "planned",
+      "statusNote": "Offchain Labs has announced PQ work aligned with Ethereum; no DAO proposal or dated roadmap yet.",
+      "sources": [
+        "https://docs.arbitrum.io/how-arbitrum-works/sequencer",
+        "https://x.com/Offchain/status/2128900230288654493",
+        "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      ]
+    },
+    {
+      "id": "base",
+      "name": "Base",
+      "chainId": 8453,
+      "accountSig": "secp256k1 ECDSA (EVM accounts)",
+      "consensusSig": "n/a (L2 sequencer; settles to Ethereum)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "Contract-level PQ accounts are possible; EF Kohaku pq-account (ML-DSA, Falcon) is deployed on Base Sepolia only, none found on mainnet.",
+        "url": "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      },
+      "roadmap": [
+        {
+          "title": "Base PQ roadmap: PQ signature verification + testnet validation and an ecrecover deprecation timeline in Q1 2027; signing, bridges, networking, consensus in H1 2027",
+          "status": "Target (not commitment)",
+          "url": "https://base.org/blog/post-quantum-roadmap",
+          "date": "2026-12-04"
+        }
+      ],
+      "exposure": "Same as Ethereum: the key is recoverable from any signed transaction.",
+      "status": "planned",
+      "statusNote": "Dated 2027 targets published; scheme and spec not yet released.",
+      "sources": [
+        "https://base.org/blog/post-quantum-roadmap",
+        "https://docs.base.org/base-chain/network-information/diffs-ethereum-base",
+        "https://github.com/ethereum/kohaku/tree/master/packages/pq-account"
+      ]
+    },
+    {
+      "id": "optimism",
+      "name": "OP Mainnet (Optimism)",
+      "chainId": 10,
+      "accountSig": "secp256k1 ECDSA (EVM accounts)",
+      "consensusSig": "n/a (L2 sequencer; settles to Ethereum)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "EOAs can delegate (EIP-7702) to smart accounts that verify PQ signatures; ZKNox verifier examples target OP Sepolia, none found on mainnet.",
+        "url": "https://optimism.io/blog/a-post-quantum-roadmap-for-the-superchain"
+      },
+      "roadmap": [
+        {
+          "title": "OP Labs Superchain PQ roadmap: deprecate ECDSA-signed EOA transactions by Jan 2036; move sequencer and batcher off ECDSA",
+          "status": "Roadmap (subject to governance)",
+          "url": "https://optimism.io/blog/a-post-quantum-roadmap-for-the-superchain",
+          "date": "2026-01-14"
+        }
+      ],
+      "exposure": "Same as Ethereum: the key is recoverable from any signed transaction.",
+      "status": "planned",
+      "statusNote": "10-year deprecation plan published; no scheme chosen and no hardfork scheduled.",
+      "sources": [
+        "https://optimism.io/blog/a-post-quantum-roadmap-for-the-superchain",
+        "https://docs.optimism.io/concepts/stack/differences",
+        "https://github.com/ZKNoxHQ/ETHFALCON"
+      ]
+    },
+    {
+      "id": "polygon-pos",
+      "name": "Polygon PoS",
+      "chainId": 137,
+      "accountSig": "secp256k1 ECDSA (EVM accounts)",
+      "consensusSig": "secp256k1 (Heimdall-v2 validators, CometBFT fork; checkpoints to Ethereum)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "Contract-level PQ verification is possible today; native ML-DSA-65 precompile is live on devnet only, none found on mainnet.",
+        "url": "https://polygon.technology/blog/polygon-post-quantum-readiness"
+      },
+      "roadmap": [
+        {
+          "title": "Native PQ verification: ML-DSA-65 precompile first (upcoming hard fork), then SLH-DSA-SHA2-128s; devnet live, Amoy next; Heimdall signatures later; full roadmap early 2027",
+          "status": "Devnet",
+          "url": "https://polygon.technology/blog/polygon-post-quantum-readiness",
+          "date": "2026-12-03"
+        },
+        {
+          "title": "bor PR #2516: ML-DSA-65 (0x0113) and SLH-DSA-SHA2-128s (0x0115) verify precompiles",
+          "status": "Draft PR (not in any fork)",
+          "url": "https://github.com/0xPolygon/bor/pull/2516",
+          "date": "2026-10-26"
+        }
+      ],
+      "exposure": "Same as Ethereum: the key is recoverable from any signed transaction.",
+      "status": "in-progress",
+      "statusNote": "Official PQ precompiles running on Polygon devnet; mainnet hard fork not yet scheduled.",
+      "sources": [
+        "https://polygon.technology/blog/polygon-post-quantum-readiness",
+        "https://github.com/0xPolygon/bor/pull/2516",
+        "https://github.com/0xPolygon/heimdall-v2/blob/develop/x/stake/types/keys.go",
+        "https://docs.polygon.technology/pos/architecture/heimdall_v2/introduction/"
+      ]
+    },
+    {
+      "id": "avalanche-c",
+      "name": "Avalanche C-Chain",
+      "chainId": 43114,
+      "accountSig": "secp256k1 ECDSA (EVM accounts)",
+      "consensusSig": "Snowman sub-sampled voting; validators register BLS keys on the P-Chain for Warp/ICM aggregate signatures",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "EVM contracts could verify PQ signatures; no PQ verifier or PQ account deployment found on C-Chain.",
+        "url": "https://build.avax.network/docs/primary-network"
+      },
+      "roadmap": [],
+      "exposure": "Same as Ethereum: the key is recoverable from any signed transaction.",
+      "status": "not-started",
+      "statusNote": "No official ACP or Ava Labs roadmap found; a community ACP PR (#278) was closed unmerged.",
+      "sources": [
+        "https://build.avax.network/docs/primary-network",
+        "https://build.avax.network/docs/primary-network/avalanche-consensus",
+        "https://build.avax.network/docs/cross-chain/avalanche-warp-messaging/deep-dive",
+        "https://github.com/avalanche-foundation/ACPs/pull/278"
+      ]
+    },
+    {
+      "id": "algorand",
+      "name": "Algorand",
+      "chainId": null,
+      "accountSig": "Ed25519 (default); Falcon-1024 native PQ accounts (pqsig) since consensus v42",
+      "consensusSig": "Ed25519 participation keys + VRF; state proofs signed with Falcon-1024",
+      "pqUserPath": {
+        "value": "native",
+        "note": "Native Falcon-1024 accounts shipped in consensus v42 (algod v5.0.0); mainnet runs v43, which keeps them enabled.",
+        "url": "https://dev.algorand.co/concepts/accounts/post-quantum/"
+      },
+      "roadmap": [
+        {
+          "title": "Consensus v42 / algod v5.0.0: native Falcon-1024 account signatures, PQ delegated LogicSigs",
+          "status": "Live on mainnet",
+          "url": "https://github.com/algorand/go-algorand/releases/tag/v5.0.0-stable",
+          "date": "2026-08-12"
+        },
+        {
+          "title": "falcon_verify opcode (AVM v12) and first mainnet PQ transaction via Falcon logic signature",
+          "status": "Live",
+          "url": "https://algorand.co/blog/technical-brief-quantum-resistant-transactions-on-algorand-with-falcon-signatures",
+          "date": "2025-11-03"
+        },
+        {
+          "title": "State proofs signed with Falcon-1024 every 256 rounds",
+          "status": "Live",
+          "url": "https://algorand.co/blog/technical-brief-quantum-resistant-transactions-on-algorand-with-falcon-signatures",
+          "date": "2025-11-03"
+        }
+      ],
+      "exposure": "Standard addresses encode the Ed25519 public key directly, so keys are exposed from creation; PQ addresses are hashes.",
+      "status": "in-progress",
+      "statusNote": "Users can move to native PQ accounts today; consensus still uses Ed25519 and VRFs.",
+      "sources": [
+        "https://dev.algorand.co/concepts/accounts/post-quantum/",
+        "https://dev.algorand.co/concepts/accounts/overview/",
+        "https://github.com/algorand/go-algorand/blob/master/config/consensus.go",
+        "https://github.com/algorand/go-algorand/releases/tag/v5.0.0-stable",
+        "https://algorand.co/blog/technical-brief-quantum-resistant-transactions-on-algorand-with-falcon-signatures"
+      ]
+    },
+    {
+      "id": "cardano",
+      "name": "Cardano",
+      "chainId": null,
+      "accountSig": "Ed25519 (payment and stake keys)",
+      "consensusSig": "Ouroboros Praos: KES signatures + VRF (stake pool keys Ed25519); Mithril uses BLS",
+      "pqUserPath": {
+        "value": "none",
+        "note": "No PQ builtin in Plutus; CPS-0027 says the only option today is implementing it yourself, which is inefficient and risky.",
+        "url": "https://github.com/cardano-foundation/CIPs/tree/master/CPS-0027"
+      },
+      "roadmap": [
+        {
+          "title": "CPS-0027: Approaches to post-quantum signatures (Plutus)",
+          "status": "Open",
+          "url": "https://github.com/cardano-foundation/CIPs/tree/master/CPS-0027",
+          "date": "2026-01-29"
+        },
+        {
+          "title": "CPS-0030: Quantum-secure settlement layer (consensus: signatures, VRF, KES)",
+          "status": "Open",
+          "url": "https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030",
+          "date": "2026-04-02"
+        },
+        {
+          "title": "CIP-0206: ML-DSA and SLH-DSA signature verification builtins",
+          "status": "Proposed",
+          "url": "https://github.com/cardano-foundation/CIPs/tree/master/CIP-0206",
+          "date": "2026-10-15"
+        }
+      ],
+      "exposure": "Addresses hold a blake2b-224 hash of the key; the public key is revealed when funds are spent.",
+      "status": "planned",
+      "statusNote": "Problem statements open and a PQ builtin CIP proposed; nothing implemented on any network found.",
+      "sources": [
+        "https://github.com/cardano-foundation/CIPs/tree/master/CIP-0019",
+        "https://github.com/cardano-foundation/CIPs/tree/master/CPS-0030",
+        "https://github.com/cardano-foundation/CIPs/tree/master/CPS-0027",
+        "https://github.com/cardano-foundation/CIPs/tree/master/CIP-0206"
+      ]
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "chainId": null,
+      "accountSig": "Ed25519, secp256k1, secp256r1, multisig, zkLogin, passkey",
+      "consensusSig": "BLS12-381 (authority signatures)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "Native ML-DSA-65 accounts are enabled on testnet; mainnet (protocol v144) has mldsa65_auth=false, target Q1 2027.",
+        "url": "https://www.sui.io/blog/making-sui-quantum-ready"
+      },
+      "roadmap": [
+        {
+          "title": "Native ML-DSA-65 account authentication (mainnet target Q1 2027) and SLH-DSA-SHA2-128s vaults in Move (target H1 2027)",
+          "status": "Testnet",
+          "url": "https://www.sui.io/blog/making-sui-quantum-ready",
+          "date": "2026-08-06"
+        },
+        {
+          "title": "Protocol config: mldsa65_auth enabled on testnet; set for all networks from protocol v145",
+          "status": "Merged code, not yet on mainnet",
+          "url": "https://github.com/MystenLabs/sui/blob/main/crates/sui-protocol-config/src/lib.rs",
+          "date": "unknown"
+        }
+      ],
+      "exposure": "Address is a hash of the key, but the key is published permanently once the account transacts.",
+      "status": "in-progress",
+      "statusNote": "ML-DSA-65 accounts live on public testnet; mainnet enablement targeted Q1 2027.",
+      "sources": [
+        "https://www.sui.io/blog/making-sui-quantum-ready",
+        "https://github.com/MystenLabs/sui/blob/main/crates/sui-types/src/crypto.rs",
+        "https://github.com/MystenLabs/sui/blob/main/crates/sui-protocol-config/src/lib.rs"
+      ]
+    },
+    {
+      "id": "aptos",
+      "name": "Aptos",
+      "chainId": null,
+      "accountSig": "Ed25519 (default), secp256k1, secp256r1/WebAuthn, keyless, MultiKey",
+      "consensusSig": "BLS12-381 (validator consensus signatures)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "SLH-DSA-SHA2-128s accounts (AIP-137) are enabled on devnet only; feature flag 107 is off on testnet and mainnet.",
+        "url": "https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md"
+      },
+      "roadmap": [
+        {
+          "title": "AIP-137: Post-quantum Aptos accounts via SLH-DSA-SHA2-128s signatures (opt-in, same address via key rotation)",
+          "status": "Accepted; devnet only",
+          "url": "https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md",
+          "date": "2025-12-09"
+        }
+      ],
+      "exposure": "Address is a SHA3-256 hash of the key; the key is revealed when the account first signs.",
+      "status": "in-progress",
+      "statusNote": "Accepted AIP running on devnet; testnet and mainnet activation require governance.",
+      "sources": [
+        "https://aptos.dev/network/blockchain/accounts",
+        "https://aptos.dev/move-reference/mainnet/move-stdlib/features",
+        "https://github.com/aptos-labs/aptos-core/blob/main/types/src/validator_verifier.rs",
+        "https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md"
+      ]
+    },
+    {
+      "id": "starknet",
+      "name": "Starknet",
+      "chainId": null,
+      "accountSig": "Defined per account contract (native account abstraction); standard accounts use ECDSA on the STARK curve",
+      "consensusSig": "n/a (L2 sequencer; validity proven with hash-based STARK proofs)",
+      "pqUserPath": {
+        "value": "smart-account",
+        "note": "Falcon-512 account demonstrated on mainnet in July 2026 per StarkWare; public Cairo verifiers (OpenZeppelin, S2morrow) are experimental and unaudited.",
+        "url": "https://starkware.co/blog/the-architecture-advantage-starknets-quantum-readiness-roadmap/"
+      },
+      "roadmap": [
+        {
+          "title": "Phase 1: Pedersen to BLAKE2 for OS config hash (shipped v0.14.3); state commitment and address derivation targeted 2027",
+          "status": "Partly shipped",
+          "url": "https://starkware.co/blog/the-architecture-advantage-starknets-quantum-readiness-roadmap/",
+          "date": "2026-11"
+        },
+        {
+          "title": "Falcon-512 account verifiers in Cairo",
+          "status": "Experimental, unaudited",
+          "url": "https://github.com/OpenZeppelin/cairo-pq-verifiers",
+          "date": "unknown"
+        }
+      ],
+      "exposure": "Account contracts store the signer public key in contract storage, so it is visible from deployment.",
+      "status": "in-progress",
+      "statusNote": "PQ accounts need no protocol change and one ran on mainnet; tooling is unaudited.",
+      "sources": [
+        "https://starkware.co/blog/starknets-quantum-edge-starks-and-native-account-abstraction/",
+        "https://starkware.co/blog/the-architecture-advantage-starknets-quantum-readiness-roadmap/",
+        "https://docs.starknet.io/learn/protocol/cryptography",
+        "https://github.com/OpenZeppelin/cairo-contracts/blob/main/packages/account/src/account.cairo",
+        "https://github.com/OpenZeppelin/cairo-pq-verifiers"
+      ]
+    },
+    {
+      "id": "qrl",
+      "name": "QRL (Quantum Resistant Ledger)",
+      "chainId": null,
+      "accountSig": "XMSS (hash-based, stateful one-time keys)",
+      "consensusSig": "n/a (proof-of-work, RandomX-based); QRL 2.0 testnet uses ML-DSA-87 validators",
+      "pqUserPath": {
+        "value": "native",
+        "note": "Every mainnet address is an XMSS tree of one-time keys; reusing an OTS index is rejected by nodes.",
+        "url": "https://docs.theqrl.org/build/fundamentals/ots-keys"
+      },
+      "roadmap": [
+        {
+          "title": "QRL 2.0 (Zond): PoS + EVM-compatible, ML-DSA-87 for accounts and validators; Testnet V2 live, mainnet date not set (audits)",
+          "status": "Testnet",
+          "url": "https://www.theqrl.org/2/",
+          "date": "2026 (Q1 testnet V2)"
+        },
+        {
+          "title": "Roadmap: SLH-DSA and ZK-STARKs (post-mainnet)",
+          "status": "Planned",
+          "url": "https://www.theqrl.org/roadmap",
+          "date": "unknown"
+        }
+      ],
+      "exposure": "XMSS keys are hash-based, so exposure is not a Shor risk; signing twice with the same OTS index compromises the address.",
+      "status": "ready",
+      "statusNote": "Mainnet accounts are hash-based and consensus is proof-of-work, so no signature in the chain relies on ECC.",
+      "sources": [
+        "https://docs.theqrl.org/build/fundamentals/ots-keys",
+        "https://docs.theqrl.org/build/mining/qrandomx",
+        "https://www.theqrl.org/2/",
+        "https://www.theqrl.org/roadmap"
+      ]
+    },
+    {
+      "id": "tezos",
+      "name": "Tezos",
+      "chainId": null,
+      "accountSig": "Ed25519 (tz1), secp256k1 (tz2), P-256 (tz3), BLS12-381 (tz4)",
+      "consensusSig": "Tenderbake; bakers sign with tz1-tz4 keys, attestations aggregated with BLS (tz4)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "ML-DSA-44 tz5 accounts exist in protocol Ushuaia but the tz5_account_enable flag is off on mainnet.",
+        "url": "https://octez.tezos.com/docs/protocols/025_ushuaia.html"
+      },
+      "roadmap": [
+        {
+          "title": "Protocol Ushuaia: ML-DSA-44 tz5 accounts behind feature flag (testnets only)",
+          "status": "Activated (flag off on mainnet)",
+          "url": "https://octez.tezos.com/docs/protocols/025_ushuaia.html",
+          "date": "2026-06-30"
+        },
+        {
+          "title": "Post-quantum previewnet: PQ user signatures plus hash-based attestations with STARK aggregation",
+          "status": "Experimental testnet",
+          "url": "https://spotlight.tezos.com/why-post-quantum-why-now/",
+          "date": "2026-09-02"
+        }
+      ],
+      "exposure": "Addresses are key hashes; the public key is revealed with the account's first operation.",
+      "status": "in-progress",
+      "statusNote": "PQ accounts implemented in the live protocol but only switched on for test networks.",
+      "sources": [
+        "https://docs.tezos.com/architecture/accounts",
+        "https://octez.tezos.com/docs/protocols/025_ushuaia.html",
+        "https://spotlight.tezos.com/why-post-quantum-why-now/"
+      ]
+    },
+    {
+      "id": "xrpl",
+      "name": "XRP Ledger",
+      "chainId": null,
+      "accountSig": "secp256k1 ECDSA and Ed25519",
+      "consensusSig": "secp256k1 (validator ephemeral keys sign validations)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "No PQ key type is enabled on mainnet.",
+        "url": "https://xrpl.org/docs/concepts/accounts/cryptographic-keys"
+      },
+      "roadmap": [
+        {
+          "title": "Ripple PQ readiness: experimentation H1 2026, Devnet PQ primitives H2 2026, full PQ signature transition targeting 2028",
+          "status": "Roadmap",
+          "url": "https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/",
+          "date": "2026-04-20"
+        },
+        {
+          "title": "rippled PR #8815: Dilithium/ML-DSA-44 keys behind a new 'Quantum' amendment",
+          "status": "Open PR",
+          "url": "https://github.com/XRPLF/rippled/pull/8815",
+          "date": "2026-12-03"
+        }
+      ],
+      "exposure": "Account ID is a hash of the key, but every transaction includes the signing public key.",
+      "status": "in-progress",
+      "statusNote": "Amendment code under review; Ripple reports an ML-DSA proof-of-concept on AlphaNet; mainnet target 2028.",
+      "sources": [
+        "https://xrpl.org/docs/concepts/accounts/cryptographic-keys",
+        "https://ripple.com/insights/post-quantum-readiness-on-the-xrp-ledger/",
+        "https://github.com/XRPLF/rippled/pull/8815"
+      ]
+    },
+    {
+      "id": "hedera",
+      "name": "Hedera",
+      "chainId": null,
+      "accountSig": "ECDSA secp256k1 and Ed25519",
+      "consensusSig": "Hashgraph aBFT; gossip events signed with RSA (SHA384withRSA)",
+      "pqUserPath": {
+        "value": "none",
+        "note": "No PQ key type exists yet; a PQ user key type is targeted for 2027.",
+        "url": "https://hedera.com/blog/post-quantum-cryptography-and-blockchain/"
+      },
+      "roadmap": [
+        {
+          "title": "Hedera PQ plan: hybrid Ed25519 + FN-DSA node event signing once FIPS 206 draft exists; new PQ user key type targeted 2027 (ML-DSA if FIPS 206 slips)",
+          "status": "Roadmap",
+          "url": "https://hedera.com/blog/post-quantum-cryptography-and-blockchain/",
+          "date": "2026-04-10"
+        }
+      ],
+      "exposure": "Account public keys are stored in ledger state and publicly queryable (e.g. mirror node) from account creation.",
+      "status": "planned",
+      "statusNote": "Official 2027 target; related HIP PRs (#1103, #1437) were closed without merge.",
+      "sources": [
+        "https://hedera.com/blog/post-quantum-cryptography-and-blockchain/",
+        "https://docs.hedera.com/hedera/core-concepts/keys-and-signatures",
+        "https://github.com/hiero-ledger/hiero-consensus-node/blob/main/hapi/hedera-protobuf-java-api/src/main/proto/platform/event/gossip_event.proto",
+        "https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0.0.98"
+      ]
+    }
+  ]
+}

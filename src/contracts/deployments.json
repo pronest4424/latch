@@ -1,0 +1,4 @@
+{
+  "testnet": { "chainId": 46630, "deployedAt": null, "contracts": {} },
+  "mainnet": { "chainId": 4663, "deployedAt": null, "contracts": {} }
+}
