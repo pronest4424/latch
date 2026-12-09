@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ButtonLink, Panel } from "@/components/ui";
+import { Print } from "@/components/print";
 import { GuardrailSim } from "@/components/agents/guardrail-sim";
 import { McpProbe, McpSetup, ToolCards } from "@/components/agents/mcp-setup";
 import { MCP_TOOLS } from "@/lib/mcp/server";
@@ -37,6 +38,7 @@ export default function AgentsPage() {
       <main id="main" className="flex-1">
         <section className="sheet border-b border-line-strong">
           <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-14 lg:pb-20 lg:pt-20">
+            <Print name="agent" width={360} className="mb-6 hidden lg:float-right lg:mb-0 lg:ml-10 lg:block" />
             <McpProbe />
             <h1 className="display mt-6 max-w-4xl text-[2.5rem] sm:text-6xl lg:text-[4.2rem]">Let an agent do the work. Keep the key with a person.</h1>
             <p className="mt-6 max-w-2xl text-lg text-paper-dim">

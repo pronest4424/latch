@@ -10,7 +10,7 @@ export default function ChainsPage() {
   const r = readiness();
   return (
     <>
-      <PageTitle
+      <PageTitle print="readiness"
         title="Readiness"
         lede="Which chains let people protect funds with post-quantum signatures today, and which have a public plan. Status is the most advanced public step, not a forecast."
       />

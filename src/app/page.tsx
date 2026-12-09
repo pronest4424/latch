@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { ButtonLink, Mark } from "@/components/ui";
+import { Print, type PrintName } from "@/components/print";
 import { HeroInspect } from "@/components/home/hero-inspect";
 import { SigningDemo } from "@/components/home/signing-demo";
 import { DelayRuler } from "@/components/home/delay-ruler";
@@ -117,6 +118,7 @@ export default function Home() {
             <div className="mt-14 grid gap-14 lg:grid-cols-3 lg:gap-8">
               <Lock
                 name="Post-quantum account"
+                print="account"
                 standard="ML-DSA-44, FIPS 204"
                 href="/console/accounts"
                 cta="Create an account"
@@ -125,6 +127,7 @@ export default function Home() {
               />
               <Lock
                 name="Hybrid account"
+                print="hybrid"
                 standard="ML-DSA-44 + SLH-DSA-SHA2-128s"
                 href="/console/accounts?hybrid=1"
                 cta="Create a hybrid account"
@@ -133,6 +136,7 @@ export default function Home() {
               />
               <Lock
                 name="Timelocked admin controller"
+                print="controller"
                 standard="ML-DSA-44, 1 hour to 30 days"
                 href="/console/controllers"
                 cta="Deploy a controller"
@@ -302,12 +306,17 @@ const FAQ: [string, string][] = [
   ],
 ];
 
-function Lock({ name, standard, text, drawing, href, cta }: { name: string; standard: string; text: string; drawing: React.ReactNode; href: string; cta: string }) {
+function Lock({ name, standard, text, drawing, href, cta, print }: { name: string; standard: string; text: string; drawing: React.ReactNode; href: string; cta: string; print: PrintName }) {
   return (
     <article className="flex flex-col">
       <div className="aspect-[4/3] border border-line-strong bg-prussian-ink/40 p-4">{drawing}</div>
-      <h3 className="wide mt-5 text-xl font-semibold">{name}</h3>
-      <p className="mt-1 text-sm text-frost">{standard}</p>
+      <div className="mt-5 flex items-center gap-4">
+        <Print name={print} width={84} />
+        <div>
+          <h3 className="wide text-xl font-semibold">{name}</h3>
+          <p className="mt-1 text-sm text-frost">{standard}</p>
+        </div>
+      </div>
       <p className="mt-3 flex-1 text-paper-dim">{text}</p>
       <Link href={href} className="mt-4 self-start underline decoration-line-strong underline-offset-4 hover:decoration-paper">
         {cta}

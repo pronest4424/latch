@@ -52,7 +52,7 @@ export default function RiskPage() {
   const ctx = readiness().context ?? [];
   return (
     <>
-      <PageTitle
+      <PageTitle print="latch"
         title="Exposure"
         lede="Check whether an address's key has already published its public key, then read what a quantum computer would and would not break."
       />

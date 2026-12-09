@@ -24,7 +24,7 @@ export default async function InspectPage({ searchParams }: PageProps<"/console/
   const network = sp.network === "testnet" ? "testnet" : "mainnet";
   return (
     <>
-      <PageTitle
+      <PageTitle print="inspector"
         title="Inspector"
         lede="Follow who can change a contract on Robinhood Chain, down to the keys at the bottom, and see which of them a quantum computer could take."
       />

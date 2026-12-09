@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LatchMark } from "./logo";
 import { cx } from "./ui";
 import { WalletButton } from "./wallet-button";
+import { Print, type PrintName } from "./print";
 import { actions, useStore } from "@/lib/client/store";
 
 const GROUPS: { name: string; items: [string, string][] }[] = [
@@ -136,12 +137,15 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageTitle({ title, lede, actions: act }: { title: string; lede?: ReactNode; actions?: ReactNode }) {
+export function PageTitle({ title, lede, actions: act, print }: { title: string; lede?: ReactNode; actions?: ReactNode; print?: PrintName }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="flex items-end gap-5">
+        {print && <Print name={print} width={132} className="hidden shrink-0 sm:block" />}
+        <div>
         <h1 className="display text-4xl sm:text-5xl">{title}</h1>
         {lede && <p className="mt-3 max-w-2xl text-paper-dim">{lede}</p>}
+        </div>
       </div>
       {act && <div className="flex flex-wrap gap-2">{act}</div>}
     </div>

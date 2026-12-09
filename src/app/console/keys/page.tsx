@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Keys" };
 export default function KeysPage() {
   return (
     <>
-      <PageTitle
+      <PageTitle print="key"
         title="Keys"
         lede="Post-quantum keys kept in this browser, encrypted with your password. They never leave this device unless you download a backup. The same files open in the latchkit CLI."
       />

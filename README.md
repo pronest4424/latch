@@ -131,7 +131,8 @@ cd .. && node scripts/sync-deployments.mjs testnet
   EIPs/BIPs/SIMDs/CIPs, NIST, DOIs), checked 2026-12-09.
 - Gas, tests and sizes: generated from this repo's `forge test`.
 - Chain data: live reads from Robinhood Chain RPCs (and public RPCs for other chains in the exposure checker).
-- Logo and icons: generated for this project with Google Flow (Nano Banana).
+- Logo (Nano Banana) and the nine cyanotype prints in `public/prints/` (Nano Banana Pro): generated for this project with
+  Google Flow, cropped by script. No third-party images are used.
 - Libraries: @noble/post-quantum and @noble/hashes (MIT), viem (MIT), @scure/bip39 (MIT), three.js (MIT),
   @modelcontextprotocol/sdk (MIT), marked (MIT), Next.js (MIT).
 
