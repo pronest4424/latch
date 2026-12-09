@@ -68,6 +68,20 @@ export function requestHost(req: Request) {
   return req.headers.get("x-forwarded-host")?.split(",")[0].trim() || req.headers.get("host") || new URL(req.url).host;
 }
 
+/** Hosts a sign-in message may name: the one the request arrived on, the public site (NEXT_PUBLIC_APP_URL; the API may
+ * sit behind a proxy on another host) and any in SITE_HOSTS (comma-separated, for extra domains). */
+export function siteHosts(req: Request): Set<string> {
+  const hosts = new Set([requestHost(req)]);
+  for (const u of [process.env.NEXT_PUBLIC_APP_URL, ...(process.env.SITE_HOSTS ?? "").split(",")]) {
+    const v = u?.trim();
+    if (!v) continue;
+    try {
+      hosts.add(new URL(v.includes("://") ? v : `https://${v}`).host);
+    } catch {}
+  }
+  return hosts;
+}
+
 // ---------- sign-in ----------
 
 export function issueNonce(req: Request): { nonce: string; setCookie: string } {
@@ -83,8 +97,8 @@ export async function verifySignIn(req: Request, message: string, signature: Hex
   const m = parseSiweMessage(message);
   if (!m.address || !m.nonce || !m.domain || !m.chainId) return { ok: false, error: "That is not a complete sign-in message." };
   if (m.nonce !== pending.nonce) return { ok: false, error: "The sign-in message does not match this request. Start again." };
-  const host = requestHost(req);
-  if (m.domain !== host) return { ok: false, error: `The message is for ${m.domain}, but this site is ${host}.` };
+  const host = m.domain;
+  if (!siteHosts(req).has(host)) return { ok: false, error: `The message is for ${m.domain}, but this site is ${requestHost(req)}.` };
   const network: NetworkName | null = m.chainId === CHAINS.mainnet.id ? "mainnet" : m.chainId === CHAINS.testnet.id ? "testnet" : null;
   if (!network) return { ok: false, error: "Sign in on Robinhood Chain mainnet or testnet." };
   if (m.issuedAt && Math.abs(Date.now() - m.issuedAt.getTime()) > NONCE_TTL) return { ok: false, error: "The sign-in message is too old. Start again." };

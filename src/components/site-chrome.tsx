@@ -38,9 +38,13 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <ButtonLink href="/console" size="sm" className="hidden sm:inline-flex">
-            Open console
-          </ButtonLink>
+          <XLink />
+          {/* The wrapper hides it on phones (the menu has it); ButtonLink's own inline-flex would beat a hidden class. */}
+          <span className="hidden sm:block">
+            <ButtonLink href="/console" size="sm" className="whitespace-nowrap">
+              Open console
+            </ButtonLink>
+          </span>
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center border border-line-strong lg:hidden"
@@ -111,10 +115,29 @@ export function SiteFooter() {
             ["/docs/security-model", "Security model"],
             ["/docs/limitations", "Limitations"],
             ...(BRAND.repo ? ([[BRAND.repo, "Source code"]] as [string, string][]) : []),
+            [BRAND.x, "Latch on X"],
           ]}
         />
       </div>
     </footer>
+  );
+}
+
+/** The project's X account, as the X logo. */
+function XLink() {
+  return (
+    <a
+      href={BRAND.x}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${BRAND.name} on X`}
+      title={`${BRAND.name} on X`}
+      className="inline-flex h-10 w-10 items-center justify-center border border-line-strong text-paper-dim transition-colors hover:text-paper"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    </a>
   );
 }
 

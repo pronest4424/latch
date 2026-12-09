@@ -2,6 +2,8 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.LATCH_JOBS === "off") return;
+  // A front-end-only deployment (LATCH_BACKEND_URL) leaves the jobs to the backend.
+  if (process.env.LATCH_BACKEND_URL && !process.env.RAILWAY_ENVIRONMENT_ID) return;
   const jobs: [string, () => Promise<unknown>][] = [
     ["prober", () => import("./lib/server/prober").then((m) => m.startProber())],
     ["monitors", () => import("./lib/server/monitors").then((m) => m.startMonitors())],

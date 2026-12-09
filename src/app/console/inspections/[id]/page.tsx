@@ -10,20 +10,27 @@ import { Hex, Mark, Panel } from "@/components/ui";
 import { isLive } from "@/lib/deployments";
 import { CHAINS, explorer } from "@/lib/latch/chains";
 import { buildPlan, trimEth } from "@/lib/plan";
-import { getInspection } from "@/lib/server/inspections";
+import { backendJson, backendOrigin } from "@/lib/server/backend";
+import { getInspection, type StoredInspection } from "@/lib/server/inspections";
+import { cache } from "react";
 import { formatUnits } from "viem";
 
 export const dynamic = "force-dynamic";
 
+// From the local database, or from the backend's API when this deployment is only the front end.
+const loadInspection = cache(async (id: string): Promise<StoredInspection | null> =>
+  backendOrigin() ? backendJson<StoredInspection>(`/api/inspections/${encodeURIComponent(id)}`) : getInspection(id),
+);
+
 export async function generateMetadata({ params }: PageProps<"/console/inspections/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const r = getInspection(id);
+  const r = await loadInspection(id);
   return r ? { title: `Authority report ${r.target.slice(0, 10)}…`, description: r.summary } : { title: "Report not found" };
 }
 
 export default async function ReportPage({ params }: PageProps<"/console/inspections/[id]">) {
   const { id } = await params;
-  const r = getInspection(id);
+  const r = await loadInspection(id);
   if (!r) notFound();
   const plan = buildPlan(r, { live: isLive(r.network) });
   const target = r.nodes.find((n) => n.address === r.target);

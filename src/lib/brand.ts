@@ -13,4 +13,5 @@ export const BRAND = {
     minHolding: BigInt(1_000_000),
   },
   repo: process.env.NEXT_PUBLIC_REPO_URL ?? "",
+  x: "https://x.com/Latchquant",
 } as const;

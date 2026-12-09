@@ -54,3 +54,5 @@ contracts/deployments/31337.json
 contracts/deployments/local-*.json
 contracts/broadcast/*/31337/
 public/docs-search-index.json
+
+.vercel

@@ -83,6 +83,18 @@ contracts deployed on the network you pick.
 | `RPC_ETHEREUM`, `RPC_ARBITRUM`, `RPC_BASE`, `RPC_OPTIMISM`, `RPC_AVALANCHE` | exposure checker overrides | publicnode, then drpc |
 | `NEXT_PUBLIC_REPO_URL` | "source" and "edit this page" links | hidden |
 | `LATCH_JOBS=off` | disable the status prober and monitors | on |
+| `LATCH_BACKEND_URL` | front-end-only deployment: forward `/api/*` to this origin (see below) | off |
+| `SITE_HOSTS` | extra hosts a wallet sign-in message may name, comma-separated | `NEXT_PUBLIC_APP_URL` |
+
+### Deploying split: Vercel front end, Railway API
+
+The same app runs in both places. On **Railway** it is the API: SQLite on a volume (`DB_PATH=/data/latch.db`),
+the status prober and monitors, `/api/mcp`. Start command `npm run start`, health check `/api/health`, Node from
+`.node-version`. Set `NEXT_PUBLIC_APP_URL` to the public site and a `SESSION_SECRET`.
+
+On **Vercel** set `LATCH_BACKEND_URL` to the Railway URL. Every `/api/*` request is then rewritten to Railway, so the
+browser, MCP clients and the session cookie stay on the Vercel origin; the status page and saved reports read
+through that API, and the background jobs stay off. `LATCH_BACKEND_URL` is ignored on Railway, so it cannot loop.
 
 ### latchkit
 
