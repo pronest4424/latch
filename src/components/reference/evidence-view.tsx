@@ -499,17 +499,27 @@ export function EvidenceView({
                   ))}
                 </ul>
                 <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
-                  <dt className="text-paper-dim">Post-quantum account</dt>
+                  {(
+                    [
+                      ["Post-quantum account", run.demo.account, "accounts"],
+                      ["Hybrid account", run.demo.hybrid, "accounts"],
+                      ["Controller (1 h delay)", run.demo.controller, "controllers"],
+                    ] as const
+                  ).map(([name, a, kind]) => (
+                    <div key={a} className="contents">
+                      <dt className="text-paper-dim">{name}</dt>
+                      <dd>
+                        <AddrLink network={k} address={a} />{" "}
+                        <a className="whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-paper" href={`/console/${kind}/${a}?network=${k}`}>
+                          live state in the console
+                        </a>
+                      </dd>
+                    </div>
+                  ))}
+                  <dt className="text-paper-dim">Queued operation</dt>
                   <dd>
-                    <AddrLink network={k} address={run.demo.account} />
-                  </dd>
-                  <dt className="text-paper-dim">Hybrid account</dt>
-                  <dd>
-                    <AddrLink network={k} address={run.demo.hybrid} />
-                  </dd>
-                  <dt className="text-paper-dim">Controller (1 h delay)</dt>
-                  <dd>
-                    <AddrLink network={k} address={run.demo.controller} />
+                    <span className="hex break-all">{run.demo.queuedOp}</span>, executable by anyone after{" "}
+                    {when(new Date(run.demo.eta * 1000).toISOString())}
                   </dd>
                 </dl>
               </>

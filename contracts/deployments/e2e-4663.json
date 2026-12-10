@@ -1,0 +1,104 @@
+{
+  "chainId": 4663,
+  "ranAt": "2026-12-10T01:29:06.310Z",
+  "relayer": "0xc3964d892062472C7F2157d0A8b26eCcB0c6e2A9",
+  "demo": {
+    "account": "0x0E57A507Ce15254aA6fB72fFBd8193094eA182D6",
+    "hybrid": "0x8b528e99e8D79a91B72E58DB99b4FeC0de518Fa9",
+    "controller": "0x45807aCc0965B18e59EB3B25876eAEE6bF6d5833",
+    "queuedOp": "0xc240c72f01b36a375718d3a57ee9b721f4bdfa64bb0fd1530be185ef6b1a4cb2",
+    "eta": 1796869745
+  },
+  "transactions": [
+    {
+      "label": "account create",
+      "hash": "0x21399ed08d0fbdd54a91a6652fab5d0754a0ae5193eba14c632f32943db9e624",
+      "block": 134343004,
+      "gasUsed": 10937353,
+      "feeWei": "221262651190000"
+    },
+    {
+      "label": "fund account",
+      "hash": "0x84fc32d9720fcdc9e0ba0c4237511a6ffe982f7381885ecab4051f4392800877",
+      "block": 134343032,
+      "gasUsed": 25148,
+      "feeWei": "507637528000"
+    },
+    {
+      "label": "account execute (ML-DSA)",
+      "hash": "0x165c78afb9d75e7e246eca6d9ea9873ab3e033670c19d14d24801bda8161bb4d",
+      "block": 134343067,
+      "gasUsed": 2629400,
+      "feeWei": "52998186400000"
+    },
+    {
+      "label": "hybrid create",
+      "hash": "0x0789e85ff9fd134c67188feecd998fe5fcf93bce25694704b524de514be264f3",
+      "block": 134343103,
+      "gasUsed": 10942009,
+      "feeWei": "220000032954000"
+    },
+    {
+      "label": "fund hybrid",
+      "hash": "0xef6065d6ef4a97e665d411cc8e76d883bb151d518102d0588789b7ddb1b6b780",
+      "block": 134343127,
+      "gasUsed": 25148,
+      "feeWei": "504217400000"
+    },
+    {
+      "label": "hybrid execute (ML-DSA + SLH-DSA)",
+      "hash": "0xd43ebd503408e3bd8a09ae4db96bab9f8747b371cc17645d85580e9cb6632220",
+      "block": 134343169,
+      "gasUsed": 3753246,
+      "feeWei": "75387699156000"
+    },
+    {
+      "label": "controller create (1 h delay)",
+      "hash": "0xd3683b5172334e6392fafb5a99c2d02166f44c7c22196f6002bfc407fb5d4233",
+      "block": 134343198,
+      "gasUsed": 10910493,
+      "feeWei": "219868254936000"
+    },
+    {
+      "label": "controller queue",
+      "hash": "0x156aabd103d2334f0cb57ed9bb943ca9cb4ed8e9c9d777ddc9f86cc8a0bff31a",
+      "block": 134343225,
+      "gasUsed": 2599493,
+      "feeWei": "52026252902000"
+    }
+  ],
+  "checks": [
+    {
+      "label": "verifier eth_call",
+      "result": "ok"
+    },
+    {
+      "label": "digest matches contract",
+      "result": "scatter prosper angry online pelican feed hedgehog cup load relax"
+    },
+    {
+      "label": "wrong key",
+      "result": "rejected (simulation)"
+    },
+    {
+      "label": "over daily limit",
+      "result": "rejected (simulation)"
+    },
+    {
+      "label": "queued op",
+      "result": "status 1, eta 2026-12-10T02:29:05.000Z"
+    },
+    {
+      "label": "execute before delay",
+      "result": "rejected (simulation)"
+    },
+    {
+      "label": "controller execute",
+      "result": "waits until 2026-12-10T02:29:05.000Z (run the console or latchkit then)"
+    }
+  ],
+  "totals": {
+    "gas": 41822290,
+    "feeWei": "842554932466000"
+  }
+}
