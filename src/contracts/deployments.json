@@ -1,8 +1,84 @@
 {
   "testnet": {
     "chainId": 46630,
-    "deployedAt": null,
-    "contracts": {}
+    "deployedAt": "2026-12-10T04:36:13.000Z",
+    "deployer": "0xb41635ea928c1e1ceca4541a6452c716c02de5fa",
+    "contracts": {
+      "MLDSA44Verifier": {
+        "address": "0xca16192c151d59ad4388e5cb56F8B300F3132FBe",
+        "tx": "0x54ee3f2894ce62b16867de37c4f158adac7e2611072123577591f2701f908073",
+        "block": 163231991,
+        "gasUsed": 1883319,
+        "feeWei": "18833190000000"
+      },
+      "SLHDSASha2128sVerifier": {
+        "address": "0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6",
+        "tx": "0xcf7ea82fd8bb70fa368d1673f08932eb09d451bc11b32f338ed27e85b812a80d",
+        "block": 163232000,
+        "gasUsed": 384657,
+        "feeWei": "3846570000000"
+      },
+      "LatchAccountFactory": {
+        "address": "0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f",
+        "tx": "0xf10f69ce44a4d6f97e4f94efa453de539738fdd1d8abcbc4535ca38a3244f7ce",
+        "block": 163232007,
+        "gasUsed": 2331813,
+        "feeWei": "23318130000000"
+      },
+      "LatchHybridFactory": {
+        "address": "0x527772B219FAeCA06bCe31bBDca05EADF126Ca53",
+        "tx": "0x6d5286f02480ac189c3cc98ecd37992a53d6b756c701e6490409902d821b13f5",
+        "block": 163232016,
+        "gasUsed": 2574103,
+        "feeWei": "25741030000000"
+      },
+      "LatchControllerFactory": {
+        "address": "0x07A14638CC056DA59286802C5E35375faD7C64Ca",
+        "tx": "0x9b6bef7c9d17bf08a0ecec66e650ffb9aad888d8f1e1f00aa06db6eef8463829",
+        "block": 163232021,
+        "gasUsed": 1698597,
+        "feeWei": "16985970000000"
+      }
+    },
+    "implementations": {
+      "LatchAccount": "0x3eA77BC9e27260beB5B418E8eB7c20772415E713",
+      "LatchHybridAccount": "0x44bfe8472bE5473C5833ebd094F66A16E9d0e30E",
+      "LatchController": "0x2ce6d35E2D37682Bb865CB03a29bDE380525d1E6"
+    },
+    "verified": {
+      "0xca16192c151d59ad4388e5cb56f8b300f3132fbe": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:38:11Z"
+      },
+      "0xe8e72fed3e61e396b755f267d0e2bc6170bbdeb6": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:38:31Z"
+      },
+      "0x3ee9dce4a2bc8f17eea59c0132abf74e349b8d4f": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:38:42Z"
+      },
+      "0x527772b219faeca06bce31bbdca05eadf126ca53": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:39:29Z"
+      },
+      "0x07a14638cc056da59286802c5e35375fad7c64ca": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:39:30Z"
+      },
+      "0x3ea77bc9e27260beb5b418e8eb7c20772415e713": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:39:40Z"
+      },
+      "0x44bfe8472be5473c5833ebd094f66a16e9d0e30e": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:39:49Z"
+      },
+      "0x2ce6d35e2d37682bb865cb03a29bde380525d1e6": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:40:00Z"
+      }
+    }
   },
   "mainnet": {
     "chainId": 4663,

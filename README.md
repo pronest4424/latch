@@ -14,7 +14,7 @@ standards that are believed to resist known quantum attacks.
 
 | Piece | What it does | Status |
 |---|---|---|
-| **Post-quantum account** (`LatchAccount`) | Smart account that runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raises wait 1 day), optional guardian recovery (1–90 days, vetoable), ERC-1271. Any wallet relays and pays gas; it has no authority. | Deployed on Robinhood Chain mainnet 2026-12-10 (addresses below); tested locally and in a browser E2E |
+| **Post-quantum account** (`LatchAccount`) | Smart account that runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raises wait 1 day), optional guardian recovery (1–90 days, vetoable), ERC-1271. Any wallet relays and pays gas; it has no authority. | Deployed on Robinhood Chain mainnet and testnet 2026-12-10 (addresses below); tested locally and in a browser E2E |
 | **Hybrid account** (`LatchHybridAccount`) | Same, but every operation needs ML-DSA-44 **and** SLH-DSA-SHA2-128s over the same digest | same |
 | **Timelocked admin controller** (`LatchController`) | Holds `owner()`, ProxyAdmin or `DEFAULT_ADMIN_ROLE`. Every change needs an ML-DSA signature, then waits a public delay (1 hour–30 days) before anyone can execute it; cancel with a signature | same |
 | **Authority inspector** | Paste a Robinhood Chain address: follows owner, proxy admin (EIP-1967), AccessControl admins, Safe owners and timelocks down to the keys, and marks ECDSA keys whose public key is already on-chain | Live (RPC reads) |
@@ -127,6 +127,19 @@ forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.c
   --keystore ../.keys/evm-testnet --password-file ../.keys/evm-testnet.pass --broadcast
 cd .. && node scripts/sync-deployments.mjs testnet
 ```
+
+### Testnet (Robinhood Chain Testnet, chain id 46630)
+
+Deployed 2026-12-10 from `0xB41635EA928C1E1CEcA4541a6452C716c02DE5fa`. All eight contracts are verified on Sourcify
+(`match`).
+
+| Contract | Address |
+|---|---|
+| MLDSA44Verifier | `0xca16192c151d59ad4388e5cb56F8B300F3132FBe` |
+| SLHDSASha2128sVerifier | `0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6` |
+| LatchAccountFactory | `0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f` |
+| LatchHybridFactory | `0x527772B219FAeCA06bCe31bBDca05EADF126Ca53` |
+| LatchControllerFactory | `0x07A14638CC056DA59286802C5E35375faD7C64Ca` |
 
 ### Mainnet (Robinhood Chain, chain id 4663)
 

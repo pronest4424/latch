@@ -5,8 +5,8 @@ group: Start
 order: 4
 ---
 Try everything on Robinhood Chain testnet before you touch mainnet. Testnet ETH has no value, the chain behaves like
-mainnet, and the same Latch contracts are meant to live there. (The first deployment went to mainnet; the table below
-says whether testnet has them yet.)
+mainnet, and the same Latch contracts live there (deployed 2026-12-10, source verified on
+[Sourcify](https://repo.sourcify.dev/46630/0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f)).
 
 ## Network
 
@@ -37,7 +37,7 @@ request ETH. You need ETH in two places:
 ## Latch contracts on testnet
 
 The table below is read from the deployment file at request time. If it says "not deployed yet", the shared
-contracts are not on this network yet and the console cannot create accounts here.
+contracts are not on this network and the console cannot create accounts there.
 
 ```embed contracts
 ```
