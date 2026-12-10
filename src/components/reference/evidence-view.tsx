@@ -518,8 +518,17 @@ export function EvidenceView({
                   ))}
                   <dt className="text-paper-dim">Queued operation</dt>
                   <dd>
-                    <span className="hex break-all">{run.demo.queuedOp}</span>, executable by anyone after{" "}
-                    {when(new Date(run.demo.eta * 1000).toISOString())}
+                    <span className="hex break-all">{run.demo.queuedOp}</span>
+                    {run.demo.executedAt ? (
+                      <>
+                        , delay ended {when(new Date(run.demo.eta * 1000).toISOString())}, executed{" "}
+                        {when(new Date(run.demo.executedAt * 1000).toISOString())}
+                      </>
+                    ) : (
+                      <>
+                        , executable by anyone after {when(new Date(run.demo.eta * 1000).toISOString())}
+                      </>
+                    )}
                   </dd>
                 </dl>
               </>

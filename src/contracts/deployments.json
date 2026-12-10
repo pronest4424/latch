@@ -55,7 +55,8 @@
       "hybrid": "0x8b528e99e8D79a91B72E58DB99b4FeC0de518Fa9",
       "controller": "0x45807aCc0965B18e59EB3B25876eAEE6bF6d5833",
       "queuedOp": "0xc240c72f01b36a375718d3a57ee9b721f4bdfa64bb0fd1530be185ef6b1a4cb2",
-      "eta": 1796869745
+      "eta": 1796869745,
+      "executedAt": 1796875763
     },
     "e2e": {
       "chainId": 4663,
@@ -66,7 +67,8 @@
         "hybrid": "0x8b528e99e8D79a91B72E58DB99b4FeC0de518Fa9",
         "controller": "0x45807aCc0965B18e59EB3B25876eAEE6bF6d5833",
         "queuedOp": "0xc240c72f01b36a375718d3a57ee9b721f4bdfa64bb0fd1530be185ef6b1a4cb2",
-        "eta": 1796869745
+        "eta": 1796869745,
+        "executedAt": 1796875763
       },
       "transactions": [
         {
@@ -124,6 +126,13 @@
           "block": 134343225,
           "gasUsed": 2599493,
           "feeWei": "52026252902000"
+        },
+        {
+          "label": "controller execute",
+          "hash": "0x5b667d7dca65b1659e1bc0a71963ef89df527356b8d205edba4dc4927effb2f5",
+          "block": 134432446,
+          "gasUsed": 38266,
+          "feeWei": "765549596000"
         }
       ],
       "checks": [
@@ -153,12 +162,12 @@
         },
         {
           "label": "controller execute",
-          "result": "waits until 2026-12-10T02:29:05.000Z (run the console or latchkit then)"
+          "result": "executed at 2026-12-10T04:09:23.000Z, op status 2"
         }
       ],
       "totals": {
-        "gas": 41822290,
-        "feeWei": "842554932466000"
+        "gas": 41860556,
+        "feeWei": "843320482062000"
       }
     }
   }

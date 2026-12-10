@@ -133,10 +133,12 @@ cd .. && node scripts/sync-deployments.mjs testnet
 Deployed 2026-12-10 from `0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9` (8,872,525 gas, 0.000178 ETH). No contract has
 an owner, so the deployer holds no role. Live checks: [/console/evidence](https://mdas-psi.vercel.app/console/evidence).
 
-End-to-end run on mainnet the same day (`contracts/deployments/e2e-4663.json`): 8 transactions, 41,822,290 gas,
+End-to-end run on mainnet the same day (`contracts/deployments/e2e-4663.json`): 9 transactions, 41,860,556 gas,
 0.000843 ETH in fees. It created a post-quantum account, a hybrid account and a 1-hour controller, paid out of the
 account with an ML-DSA-44 signature and out of the hybrid with ML-DSA-44 + SLH-DSA, queued a controller operation,
 and confirmed by simulation that a wrong key, a payment over the daily limit and an early execute are refused.
+Once the hour had passed the queued operation was executed
+([`0x5b667d7d…`](https://robinhoodchain.blockscout.com/tx/0x5b667d7dca65b1659e1bc0a71963ef89df527356b8d205edba4dc4927effb2f5)).
 
 | Contract | Address |
 |---|---|

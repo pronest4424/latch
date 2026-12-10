@@ -26,7 +26,7 @@ export type E2ERun = {
   chainId: number;
   ranAt: string;
   relayer: Address;
-  demo: { account: Address; hybrid: Address; controller: Address; queuedOp: string; eta: number };
+  demo: { account: Address; hybrid: Address; controller: Address; queuedOp: string; eta: number; executedAt?: number };
   transactions: { label: string; hash: string; block: number; gasUsed: number; feeWei: string }[];
   checks: { label: string; result: string }[];
   totals: { gas: number; feeWei: string };
