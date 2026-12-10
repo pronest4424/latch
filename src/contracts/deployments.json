@@ -1,4 +1,54 @@
 {
-  "testnet": { "chainId": 46630, "deployedAt": null, "contracts": {} },
-  "mainnet": { "chainId": 4663, "deployedAt": null, "contracts": {} }
+  "testnet": {
+    "chainId": 46630,
+    "deployedAt": null,
+    "contracts": {}
+  },
+  "mainnet": {
+    "chainId": 4663,
+    "deployedAt": "2026-12-10T01:18:08.000Z",
+    "deployer": "0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9",
+    "contracts": {
+      "MLDSA44Verifier": {
+        "address": "0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF",
+        "tx": "0xcde8503e8595c20bdb8238a41f7c14a76367700bd43f3e7c596796847a0e35ee",
+        "block": 134336895,
+        "gasUsed": 1883319,
+        "feeWei": "37704046380000"
+      },
+      "SLHDSASha2128sVerifier": {
+        "address": "0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE",
+        "tx": "0x384fa47d1232fbc75f8f3165f1b255b916eace042c080184de4d3ef208372564",
+        "block": 134336930,
+        "gasUsed": 384657,
+        "feeWei": "7731605700000"
+      },
+      "LatchAccountFactory": {
+        "address": "0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e",
+        "tx": "0xd2b81b287d7b1863313e4f5daa8f0a24d4db011dceb5240fac677aef8fe14624",
+        "block": 134336964,
+        "gasUsed": 2331825,
+        "feeWei": "46650490950000"
+      },
+      "LatchHybridFactory": {
+        "address": "0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6",
+        "tx": "0x2bed4a48ae33d24ed344a58e632e77a5d9787a6ef34a8411f4d1c7fa81c94b92",
+        "block": 134336997,
+        "gasUsed": 2574115,
+        "feeWei": "51791193800000"
+      },
+      "LatchControllerFactory": {
+        "address": "0x63fF4312D177E5417914C305f753f9F57ECa452c",
+        "tx": "0xcbdcbaef7396f60fe85608a11f352a63deef7d2e2bf5ba761145a37cc4b3eb91",
+        "block": 134337032,
+        "gasUsed": 1698609,
+        "feeWei": "34053713232000"
+      }
+    },
+    "implementations": {
+      "LatchAccount": "0x77bd6F9E7F5215FF097edB3Dd0FfE52790cbD6bC",
+      "LatchHybridAccount": "0xE3c6c40b62b2A9a31A65Bd48c6A1Fc10688737C6",
+      "LatchController": "0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171"
+    }
+  }
 }

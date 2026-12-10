@@ -1,0 +1,11 @@
+{
+  "LatchAccountFactory": "0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e",
+  "LatchAccountImplementation": "0x77bd6F9E7F5215FF097edB3Dd0FfE52790cbD6bC",
+  "LatchControllerFactory": "0x63fF4312D177E5417914C305f753f9F57ECa452c",
+  "LatchControllerImplementation": "0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171",
+  "LatchHybridFactory": "0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6",
+  "LatchHybridImplementation": "0xE3c6c40b62b2A9a31A65Bd48c6A1Fc10688737C6",
+  "MLDSA44Verifier": "0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF",
+  "SLHDSASha2128sVerifier": "0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE",
+  "chainId": 4663
+}

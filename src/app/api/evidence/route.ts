@@ -3,6 +3,7 @@ import { evidence } from "@/lib/evidence";
 import { deployments } from "@/lib/deployments";
 import { CHAINS, rpcUrl, type NetworkName } from "@/lib/latch/chains";
 import { rateLimit } from "@/lib/server/rate-limit";
+import { signatureChecks } from "@/lib/server/signature-proof";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,8 @@ async function codeChecks(): Promise<CodeCheck[]> {
 
 /**
  * The evidence report (tests, gas, sizes, limitations) plus the deployment manifest.
- * `?live=1` adds an eth_getCode check of every deployed address.
+ * `?live=1` adds an eth_getCode check of every deployed address, and a fresh ML-DSA-44 and SLH-DSA signature checked
+ * by the deployed verifiers with eth_call (a valid one must pass, a one-byte-flipped copy must fail).
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -47,8 +49,9 @@ export async function GET(req: Request) {
   if (live === "1") {
     const limited = rateLimit(req, "evidence-live", 60, 10 * 60_000);
     if (limited) return limited;
-    const checks = await codeChecks();
+    const [checks, sigs] = await Promise.all([codeChecks(), signatureChecks()]);
     body.codeChecks = { checkedAt: new Date(cache?.at ?? Date.now()).toISOString(), results: checks };
+    body.signatureChecks = sigs;
   }
   return Response.json(body, { headers: { "cache-control": "no-store" } });
 }

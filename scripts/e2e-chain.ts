@@ -1,8 +1,12 @@
 // End-to-end run of the real contracts through the SDK (digest → noble signature → calldata → chain).
 // Local:   npx tsx scripts/e2e-chain.ts --rpc http://127.0.0.1:8545 --deployments contracts/deployments/31337.json --anvil
-// Testnet: cast wallet decrypt-keystore … | RELAYER_KEY_STDIN=1 npx tsx scripts/e2e-chain.ts --rpc <testnet> --deployments contracts/deployments/46630.json
-// Prints every tx hash and the ETH spent. The relayer key is read from stdin and never printed.
-import { readFileSync } from "node:fs";
+// Testnet: cast wallet decrypt-keystore … | npx tsx scripts/e2e-chain.ts --rpc <testnet> --deployments contracts/deployments/46630.json
+// Mainnet: cast wallet decrypt-keystore … | npx tsx scripts/e2e-chain.ts --rpc https://rpc.mainnet.chain.robinhood.com --deployments contracts/deployments/4663.json
+// Prints every tx hash and the ETH spent, and writes them to contracts/deployments/e2e-<chainid>.json (the evidence
+// page shows that file after `node scripts/sync-deployments.mjs <network>`). The relayer key is read from stdin and
+// never printed or written.
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import {
   createPublicClient,
   createWalletClient,
@@ -53,7 +57,12 @@ async function main() {
   const chainId = await pc.getChainId();
   const wc = createWalletClient({ account: relayer, transport: http(rpc, { timeout: 60_000 }), chain: { id: chainId, name: "x", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [rpc] } } } });
   const start = await pc.getBalance({ address: relayer.address });
-  const explorer = chainId === 46630 ? "https://explorer.testnet.chain.robinhood.com/tx/" : "";
+  const explorer = chainId === 46630 ? "https://explorer.testnet.chain.robinhood.com/tx/" : chainId === 4663 ? "https://robinhoodchain.blockscout.com/tx/" : "";
+  const checks: { label: string; result: string }[] = [];
+  const check = (label: string, result: string) => {
+    checks.push({ label, result });
+    console.log(`${label.padEnd(34)} ${result}`);
+  };
   const receipts: { label: string; r: TransactionReceipt }[] = [];
 
   async function send(label: string, to: Address, data: Hex, value = BigInt(0)) {
@@ -82,7 +91,7 @@ async function main() {
     args: [pk1, probeDigest, toHex(new TextEncoder().encode("latch/v1")), signDigest("ml-dsa-44", probeDigest, k1.secretKey)],
   });
   if (!ok) throw new Error("on-chain verifier rejected a noble signature");
-  console.log("verifier eth_call                  ok");
+  check("verifier eth_call", "ok");
 
   // 1. account
   const predicted = (await pc.readContract({ address: dep.LatchAccountFactory, abi: accountFactoryAbi, functionName: "predict", args: [pk1, "0x0000000000000000000000000000000000000000", BigInt(0), dailyLimit, salt] })) as Address;
@@ -97,20 +106,20 @@ async function main() {
   const d = accountDigest({ chainId, account: predicted, nonce, deadline, calls });
   const onchainDigest = await pc.readContract({ address: predicted, abi: accountAbi, functionName: "executeDigest", args: [calls, deadline] });
   if (onchainDigest !== d) throw new Error(`digest mismatch: sdk ${d} chain ${onchainDigest}`);
-  console.log(`digest matches contract            ${fingerprint(d)}`);
+  check("digest matches contract", fingerprint(d));
   await send("account execute (ML-DSA)", predicted, encodeAccountExecute(calls, deadline, signDigest("ml-dsa-44", d, k1.secretKey)));
 
   // wrong key must be refused by simulation
   const d2 = accountDigest({ chainId, account: predicted, nonce: nonce + BigInt(1), deadline, calls });
   const bad = await pc.call({ account: relayer.address, to: predicted, data: encodeAccountExecute(calls, deadline, signDigest("ml-dsa-44", d2, k2.secretKey)) }).then(() => "accepted", () => "rejected");
   if (bad !== "rejected") throw new Error("account accepted a signature from the wrong key");
-  console.log("wrong key                          rejected (simulation)");
+  check("wrong key", "rejected (simulation)");
   // over the daily limit must be refused
   const big = [{ target: relayer.address, value: parseEther("0.0011"), data: "0x" as Hex }];
   const dBig = accountDigest({ chainId, account: predicted, nonce: nonce + BigInt(1), deadline, calls: big });
   const over = await pc.call({ account: relayer.address, to: predicted, data: encodeAccountExecute(big, deadline, signDigest("ml-dsa-44", dBig, k1.secretKey)) }).then(() => "accepted", () => "rejected");
   if (over !== "rejected") throw new Error("account allowed spending above the daily limit");
-  console.log("over daily limit                   rejected (simulation)");
+  check("over daily limit", "rejected (simulation)");
 
   // 2. hybrid
   const slhPk = toHex(ks.publicKey);
@@ -132,16 +141,16 @@ async function main() {
   const cn = (await pc.readContract({ address: ctrl, abi: controllerAbi, functionName: "nonce" })) as bigint;
   await send("controller queue", ctrl, encodeControllerQueue(op.target, op.value, op.data, op.salt, signDigest("ml-dsa-44", controllerDigest({ chainId, controller: ctrl, nonce: cn, action: ACTION.QUEUE, opId: id }), k1.secretKey)));
   const [status, eta] = (await pc.readContract({ address: ctrl, abi: controllerAbi, functionName: "getOp", args: [id] })) as [number, bigint];
-  console.log(`queued op                          status ${status}, eta ${new Date(Number(eta) * 1000).toISOString()}`);
+  check("queued op", `status ${status}, eta ${new Date(Number(eta) * 1000).toISOString()}`);
   const early = await pc.call({ account: relayer.address, to: ctrl, data: encodeControllerExecute(op.target, op.value, op.data, op.salt) }).then(() => "accepted", () => "rejected");
   if (early !== "rejected") throw new Error("controller executed before its delay");
-  console.log("execute before delay               rejected (simulation)");
+  check("execute before delay", "rejected (simulation)");
   if (anvil) {
     await pc.request({ method: "evm_increaseTime" as never, params: [3601] as never });
     await pc.request({ method: "evm_mine" as never, params: [] as never });
     await send("controller execute after delay", ctrl, encodeControllerExecute(op.target, op.value, op.data, op.salt));
   } else {
-    console.log(`controller execute                 waits until ${new Date(Number(eta) * 1000).toISOString()} (run the console or latchkit then)`);
+    check("controller execute", `waits until ${new Date(Number(eta) * 1000).toISOString()} (run the console or latchkit then)`);
   }
 
   const end = await pc.getBalance({ address: relayer.address });
@@ -150,6 +159,27 @@ async function main() {
   console.log(`\naccount ${predicted}\nhybrid  ${hAddr}\ncontrol ${ctrl}`);
   console.log(`${receipts.length} transactions, ${gas} gas, fees ${formatEther(fees)} ETH, relayer balance change ${formatEther(end - start)} ETH`);
   console.log(JSON.stringify({ demo: { account: predicted, hybrid: hAddr, controller: ctrl, queuedOp: id } }));
+  if (!anvil) {
+    const run = {
+      chainId,
+      ranAt: new Date().toISOString(),
+      relayer: relayer.address,
+      demo: { account: predicted, hybrid: hAddr, controller: ctrl, queuedOp: id, eta: Number(eta) },
+      transactions: receipts.map(({ label, r }) => ({
+        label,
+        hash: r.transactionHash,
+        block: Number(r.blockNumber),
+        gasUsed: Number(r.gasUsed),
+        feeWei: (r.gasUsed * r.effectiveGasPrice).toString(),
+      })),
+      checks,
+      totals: { gas: Number(gas), feeWei: fees.toString() },
+    };
+    // Next to the deployment file it read (contracts/deployments/).
+    const file = join(dirname(args.deployments), `e2e-${chainId}.json`);
+    writeFileSync(file, JSON.stringify(run, null, 2) + "\n");
+    console.log(`wrote ${file}`);
+  }
 }
 
 main().catch((e) => {

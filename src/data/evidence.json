@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-08T18:00:58.303Z",
-  "releaseStage": "testnet",
+  "releaseStage": "mainnet",
   "audited": false,
   "algorithm": {
     "primary": "ML-DSA-44 (NIST FIPS 204), pure mode, context \"latch/v1\"",

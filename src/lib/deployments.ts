@@ -12,11 +12,24 @@ export type Deployment = {
       | "LatchAccountFactory"
       | "LatchHybridFactory"
       | "LatchControllerFactory",
-      { address: Address; tx?: string; block?: number }
+      { address: Address; tx?: string; block?: number; gasUsed?: number; feeWei?: string }
     >
   >;
+  deployer?: Address;
   implementations?: Record<string, Address>;
-  demo?: Record<string, Address | string>;
+  demo?: Record<string, Address | string | number>;
+  /** Written by scripts/e2e-chain.ts on a live chain. */
+  e2e?: E2ERun;
+};
+
+export type E2ERun = {
+  chainId: number;
+  ranAt: string;
+  relayer: Address;
+  demo: { account: Address; hybrid: Address; controller: Address; queuedOp: string; eta: number };
+  transactions: { label: string; hash: string; block: number; gasUsed: number; feeWei: string }[];
+  checks: { label: string; result: string }[];
+  totals: { gas: number; feeWei: string };
 };
 
 // NEXT_PUBLIC_LOCAL_DEPLOYMENTS (JSON of one Deployment) replaces the testnet entry: used only for local test chains.

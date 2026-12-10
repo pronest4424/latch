@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Keyfile } from "../latch/keyfile";
 import type { NetworkName } from "../latch/chains";
+import { isLive } from "../deployments";
 
 export type TrackedKind = "account" | "hybrid" | "controller";
 export type Tracked = { address: string; kind: TrackedKind; network: NetworkName; label?: string; keyId?: string; addedAt: string };
@@ -19,7 +20,10 @@ type State = {
 };
 
 const KEY = "latch:v1";
-const EMPTY: State = { network: "testnet", keys: [], tracked: [], watch: [], workspaceToken: "" };
+/** First visit: testnet when Latch is deployed there, otherwise mainnet if that is live. A saved choice wins. */
+export const DEFAULT_NETWORK: NetworkName = isLive("testnet") || !isLive("mainnet") ? "testnet" : "mainnet";
+
+const EMPTY: State = { network: DEFAULT_NETWORK, keys: [], tracked: [], watch: [], workspaceToken: "" };
 
 let state: State = EMPTY;
 let loaded = false;

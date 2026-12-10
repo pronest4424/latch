@@ -16,26 +16,57 @@ const names = ["MLDSA44Verifier", "SLHDSASha2128sVerifier", "LatchAccountFactory
 // Optional: tx hashes and blocks from the forge broadcast file.
 const runFile = join(root, "contracts/broadcast/Deploy.s.sol", String(chainId), "run-latest.json");
 const txs = {};
+let deployer;
 if (existsSync(runFile)) {
   const run = JSON.parse(readFileSync(runFile, "utf8"));
   for (const t of run.transactions ?? []) if (t.contractName && t.contractAddress) txs[t.contractAddress.toLowerCase()] = { tx: t.hash };
+  deployer = run.transactions?.[0]?.transaction?.from;
   for (const r of run.receipts ?? []) {
     const k = r.contractAddress?.toLowerCase();
-    if (k && txs[k]) txs[k].block = Number(r.blockNumber);
+    if (k && txs[k]) {
+      txs[k].block = Number(r.blockNumber);
+      txs[k].gasUsed = Number(r.gasUsed);
+      txs[k].feeWei = (BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice)).toString();
+    }
   }
 }
+
+// When the first contract was mined (block timestamp from the chain), not when this script ran.
+const RPC = { 46630: "https://rpc.testnet.chain.robinhood.com", 4663: "https://rpc.mainnet.chain.robinhood.com" };
+async function blockTime(block) {
+  if (!block || !RPC[chainId]) return null;
+  try {
+    const res = await fetch(RPC[chainId], {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBlockByNumber", params: ["0x" + block.toString(16), false] }),
+    });
+    const j = await res.json();
+    return new Date(Number(BigInt(j.result.timestamp)) * 1000).toISOString();
+  } catch {
+    return null;
+  }
+}
+const firstBlock = Math.min(...Object.values(txs).map((t) => t.block ?? Infinity));
+const minedAt = Number.isFinite(firstBlock) ? await blockTime(firstBlock) : null;
+
+// End-to-end run written by scripts/e2e-chain.ts, if one exists for this chain.
+const e2eFile = join(root, "contracts/deployments", `e2e-${chainId}.json`);
+const e2e = existsSync(e2eFile) ? JSON.parse(readFileSync(e2eFile, "utf8")) : undefined;
 
 const out = JSON.parse(readFileSync(join(root, "src/contracts/deployments.json"), "utf8"));
 out[network] = {
   chainId,
-  deployedAt: new Date().toISOString(),
+  deployedAt: minedAt ?? new Date().toISOString(),
+  ...(deployer ? { deployer } : {}),
   contracts: Object.fromEntries(names.map((n) => [n, { address: src[n], ...(txs[src[n].toLowerCase()] ?? {}) }])),
   implementations: {
     LatchAccount: src.LatchAccountImplementation,
     LatchHybridAccount: src.LatchHybridImplementation,
     LatchController: src.LatchControllerImplementation,
   },
-  ...(flag("demo") ? { demo: JSON.parse(flag("demo")) } : out[network]?.demo ? { demo: out[network].demo } : {}),
+  ...(flag("demo") ? { demo: JSON.parse(flag("demo")) } : e2e?.demo ? { demo: e2e.demo } : out[network]?.demo ? { demo: out[network].demo } : {}),
+  ...(e2e ? { e2e } : {}),
 };
 writeFileSync(join(root, "src/contracts/deployments.json"), JSON.stringify(out, null, 2) + "\n");
 console.log(`src/contracts/deployments.json: ${network} ← chain ${chainId}`);

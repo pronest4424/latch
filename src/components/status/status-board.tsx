@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Hex, Mark, Panel, cx } from "@/components/ui";
 import type { SystemStatus } from "@/lib/server/prober";
 import { explorer } from "@/lib/latch/chains";
+import { DEFAULT_NETWORK } from "@/lib/client/store";
 
 type Service = SystemStatus["services"][number];
 type SlotT = Service["slots"][number];
@@ -188,7 +189,7 @@ export function StatusBoard({ initial }: { initial: SystemStatus }) {
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [net, setNet] = useState<"testnet" | "mainnet">("testnet");
+  const [net, setNet] = useState<"testnet" | "mainnet">(DEFAULT_NETWORK);
   const busy = useRef(false);
 
   const refresh = useCallback(async () => {

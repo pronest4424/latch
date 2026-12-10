@@ -5,7 +5,8 @@ group: Start
 order: 4
 ---
 Try everything on Robinhood Chain testnet before you touch mainnet. Testnet ETH has no value, the chain behaves like
-mainnet, and Latch's contracts are deployed there first.
+mainnet, and the same Latch contracts are meant to live there. (The first deployment went to mainnet; the table below
+says whether testnet has them yet.)
 
 ## Network
 

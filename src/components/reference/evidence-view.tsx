@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { formatEther } from "viem";
 import type { Evidence } from "@/lib/evidence";
 import type { Deployment } from "@/lib/deployments";
 import { CHAINS, explorer, type NetworkName } from "@/lib/latch/chains";
@@ -14,7 +15,53 @@ type CodeCheck = {
   error: string | null;
 };
 
+type SignatureCheck = {
+  network: NetworkName;
+  scheme: string;
+  contract: string;
+  address: string;
+  digest: string;
+  publicKeyBytes: number;
+  signatureBytes: number;
+  validAccepted: boolean | null;
+  tamperedRefused: boolean | null;
+  block: string | null;
+  latencyMs: number | null;
+  error: string | null;
+};
+
 const n = (v: number) => v.toLocaleString("en-US");
+const eth = (wei: string | bigint) => {
+  const v = Number(formatEther(BigInt(wei)));
+  return `${v.toLocaleString("en-US", { maximumSignificantDigits: 3 })} ETH`;
+};
+const short = (h: string, k = 10) => `${h.slice(0, k)}…${h.slice(-6)}`;
+
+function TxLink({ network, hash }: { network: NetworkName; hash: string }) {
+  return (
+    <a
+      className="hex underline decoration-line-strong underline-offset-4 hover:decoration-paper"
+      href={explorer(network, "tx", hash)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {short(hash)}
+    </a>
+  );
+}
+
+function AddrLink({ network, address }: { network: NetworkName; address: string }) {
+  return (
+    <a
+      className="hex underline decoration-line-strong underline-offset-4 hover:decoration-paper"
+      href={explorer(network, "address", address)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {address}
+    </a>
+  );
+}
 const STAGES: Evidence["releaseStage"][] = ["local", "testnet", "mainnet"];
 const STAGE_TEXT: Record<Evidence["releaseStage"], string> = {
   local: "Contracts tested on a local chain only.",
@@ -63,6 +110,10 @@ export function EvidenceView({
     at: string;
     results: CodeCheck[];
   } | null>(null);
+  const [sigs, setSigs] = useState<{
+    checkedAt: string;
+    results: SignatureCheck[];
+  } | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkErr, setCheckErr] = useState("");
   const rows = (["mainnet", "testnet"] as NetworkName[]).flatMap((network) =>
@@ -78,11 +129,13 @@ export function EvidenceView({
       const r = await fetch("/api/evidence?live=1");
       const j = (await r.json()) as {
         codeChecks?: { checkedAt: string; results: CodeCheck[] };
+        signatureChecks?: { checkedAt: string; results: SignatureCheck[] };
         error?: string;
       };
       if (!r.ok || !j.codeChecks)
         throw new Error(j.error ?? `HTTP ${r.status}`);
       setChecks({ at: j.codeChecks.checkedAt, results: j.codeChecks.results });
+      if (j.signatureChecks) setSigs(j.signatureChecks);
     } catch (e) {
       setCheckErr((e as Error).message);
     } finally {
@@ -95,6 +148,12 @@ export function EvidenceView({
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A stage counts as reached only when that network's manifest lists contracts.
+  const deployedOn = (s: Evidence["releaseStage"]) =>
+    s === "local" || Object.keys(manifest[s as NetworkName]?.contracts ?? {}).length > 0;
+  const stage = [...STAGES].reverse().find(deployedOn) ?? "local";
+  const live = (["mainnet", "testnet"] as NetworkName[]).filter((k) => deployedOn(k));
 
   const totals = data.suites.reduce(
     (a, s) => ({ passed: a.passed + s.passed, failed: a.failed + s.failed }),
@@ -119,7 +178,7 @@ export function EvidenceView({
           title="Release stage"
           note={
             when(data.updatedAt)
-              ? `Report generated ${when(data.updatedAt)}`
+              ? `Tests run ${when(data.updatedAt)}`
               : "No report generated yet"
           }
         >
@@ -127,12 +186,12 @@ export function EvidenceView({
             className="grid grid-cols-3 gap-px border border-line bg-line"
             aria-label="Release ladder"
           >
-            {STAGES.map((s, i) => {
-              const reached = STAGES.indexOf(data.releaseStage) >= i;
+            {STAGES.map((s) => {
+              const reached = deployedOn(s);
               return (
                 <li
                   key={s}
-                  aria-current={s === data.releaseStage ? "step" : undefined}
+                  aria-current={s === stage ? "step" : undefined}
                   className={cx(
                     "p-3",
                     reached
@@ -143,11 +202,17 @@ export function EvidenceView({
                   <span className="wide block text-sm font-semibold capitalize">
                     {s}
                   </span>
+                  <span className="block text-xs">
+                    {s === "local" ? "anvil" : reached ? "deployed" : "not yet"}
+                  </span>
                 </li>
               );
             })}
           </ol>
-          <p className="mt-3 text-sm">{STAGE_TEXT[data.releaseStage]}</p>
+          <p className="mt-3 text-sm">
+            {STAGE_TEXT[stage]}
+            {stage === "mainnet" && !deployedOn("testnet") && " The testnet deployment has not been made yet."}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Mark tone={data.audited ? "ok" : "ecdsa"}>
               {data.audited ? "Audited" : "Not audited"}
@@ -208,12 +273,14 @@ export function EvidenceView({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[920px] text-left text-sm">
               <thead className="text-paper-dim">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-3 font-medium">Contract</th>
                   <th className="py-2 pr-3 font-medium">Network</th>
                   <th className="py-2 pr-3 font-medium">Address</th>
+                  <th className="py-2 pr-3 font-medium">Deploy tx</th>
+                  <th className="py-2 pr-3 text-right font-medium">Block</th>
                   <th className="py-2 pr-3 text-right font-medium">Bytecode</th>
                   <th className="py-2 font-medium">Status</th>
                 </tr>
@@ -242,6 +309,12 @@ export function EvidenceView({
                           {r.address}
                         </a>
                       </td>
+                      <td className="py-2 pr-3">
+                        {r.tx ? <TxLink network={r.network} hash={r.tx} /> : <span className="text-paper-dim">–</span>}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {r.block ? n(r.block) : "–"}
+                      </td>
                       <td className="py-2 pr-3 text-right tabular-nums">
                         {c?.codeBytes != null ? `${n(c.codeBytes)} B` : "…"}
                       </td>
@@ -269,12 +342,181 @@ export function EvidenceView({
             </table>
           </div>
         )}
+        {live.map((k) => {
+          const d = manifest[k];
+          const fees = Object.values(d.contracts).reduce((a, c) => a + BigInt(c?.feeWei ?? 0), BigInt(0));
+          return (
+            <dl key={k} className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
+              <dt className="text-paper-dim">{CHAINS[k].name}</dt>
+              <dd>
+                chain id {d.chainId}
+                {d.deployedAt && `, first contract mined ${when(d.deployedAt)}`}
+                {fees > BigInt(0) && `, deploy fees ${eth(fees)}`}
+              </dd>
+              {d.deployer && (
+                <>
+                  <dt className="text-paper-dim">Deployer</dt>
+                  <dd>
+                    <AddrLink network={k} address={d.deployer} /> (holds no role in the contracts: nothing has an owner)
+                  </dd>
+                </>
+              )}
+              {Object.entries(d.implementations ?? {}).map(([name, a]) => (
+                <div key={name} className="contents">
+                  <dt className="text-paper-dim">{name} implementation</dt>
+                  <dd>
+                    <AddrLink network={k} address={a} /> (made by its factory, locked)
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          );
+        })}
         {checkErr && (
           <div className="mt-3">
             <Note tone="error">Bytecode check failed: {checkErr}</Note>
           </div>
         )}
       </Panel>
+
+      {live.length > 0 && !sample && (
+        <Panel
+          title="Signatures checked by the deployed verifiers"
+          note={sigs ? `Checked ${when(sigs.checkedAt)}` : checking ? "Checking…" : undefined}
+        >
+          <p className="mb-3 max-w-3xl text-sm text-paper-dim">
+            On every check the server makes a new key, signs a new random 32-byte digest with context
+            &ldquo;latch/v1&rdquo;, and asks the contract on the chain to verify it with eth_call (no transaction, no
+            gas). The valid signature must pass and a copy with one flipped bit must fail.
+          </p>
+          {!sigs ? (
+            <p className="text-sm text-paper-dim">{checking ? "Signing and calling the verifiers…" : "Not checked yet."}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead className="text-paper-dim">
+                  <tr className="border-b border-line">
+                    <th className="py-2 pr-3 font-medium">Scheme</th>
+                    <th className="py-2 pr-3 font-medium">Network</th>
+                    <th className="py-2 pr-3 font-medium">Digest signed</th>
+                    <th className="py-2 pr-3 text-right font-medium">Key / signature</th>
+                    <th className="py-2 pr-3 font-medium">Valid signature</th>
+                    <th className="py-2 pr-3 font-medium">Tampered copy</th>
+                    <th className="py-2 text-right font-medium">At block</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sigs.results.map((r) => (
+                    <tr key={`${r.network}-${r.scheme}`} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-3 font-semibold">{r.scheme.toUpperCase()}</td>
+                      <td className="py-2 pr-3">{r.network}</td>
+                      <td className="py-2 pr-3 hex">{short(r.digest)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {n(r.publicKeyBytes)} / {n(r.signatureBytes)} B
+                      </td>
+                      <td className="py-2 pr-3">
+                        {r.error ? (
+                          <Mark tone="ecdsa">RPC error</Mark>
+                        ) : r.validAccepted ? (
+                          <Mark tone="ok">accepted</Mark>
+                        ) : (
+                          <Mark tone="critical">refused</Mark>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {r.error ? null : r.tamperedRefused ? (
+                          <Mark tone="ok">refused</Mark>
+                        ) : (
+                          <Mark tone="critical">accepted</Mark>
+                        )}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">{r.block ? n(Number(r.block)) : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {live.map((k) => {
+        const run = manifest[k].e2e;
+        return (
+          <Panel
+            key={`e2e-${k}`}
+            title={`End-to-end run on ${CHAINS[k].name}`}
+            note={run ? `Ran ${when(run.ranAt)}` : undefined}
+          >
+            {!run ? (
+              <p className="text-sm text-paper-dim">
+                No end-to-end run is recorded for this network yet. It appears here with every transaction hash once
+                scripts/e2e-chain.ts has run against it.
+              </p>
+            ) : (
+              <>
+                <p className="mb-3 max-w-3xl text-sm text-paper-dim">
+                  Real transactions through the SDK: a post-quantum account, a hybrid account and a timelocked controller
+                  were created, and a payment ran only with an ML-DSA signature. The relayer{" "}
+                  <AddrLink network={k} address={run.relayer} /> paid the gas and holds no authority over them.
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead className="text-paper-dim">
+                      <tr className="border-b border-line">
+                        <th className="py-2 pr-3 font-medium">Step</th>
+                        <th className="py-2 pr-3 font-medium">Transaction</th>
+                        <th className="py-2 pr-3 text-right font-medium">Block</th>
+                        <th className="py-2 pr-3 text-right font-medium">Gas</th>
+                        <th className="py-2 text-right font-medium">Fee</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {run.transactions.map((t) => (
+                        <tr key={t.hash} className="border-b border-line last:border-0">
+                          <td className="py-2 pr-3 font-semibold">{t.label}</td>
+                          <td className="py-2 pr-3">
+                            <TxLink network={k} hash={t.hash} />
+                          </td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{n(t.block)}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{n(t.gasUsed)}</td>
+                          <td className="py-2 text-right tabular-nums">{eth(t.feeWei)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-sm text-paper-dim">
+                  {run.transactions.length} transactions, {n(run.totals.gas)} gas, {eth(run.totals.feeWei)} in fees.
+                </p>
+                <h3 className="wide mt-5 mb-2 text-sm font-semibold">Checks in the same run</h3>
+                <ul className="divide-y divide-line border-y border-line text-sm">
+                  {run.checks.map((c) => (
+                    <li key={c.label} className="grid gap-1 py-2 sm:grid-cols-[240px_1fr]">
+                      <span className="text-paper-dim">{c.label}</span>
+                      <span className="hex break-all">{c.result}</span>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
+                  <dt className="text-paper-dim">Post-quantum account</dt>
+                  <dd>
+                    <AddrLink network={k} address={run.demo.account} />
+                  </dd>
+                  <dt className="text-paper-dim">Hybrid account</dt>
+                  <dd>
+                    <AddrLink network={k} address={run.demo.hybrid} />
+                  </dd>
+                  <dt className="text-paper-dim">Controller (1 h delay)</dt>
+                  <dd>
+                    <AddrLink network={k} address={run.demo.controller} />
+                  </dd>
+                </dl>
+              </>
+            )}
+          </Panel>
+        );
+      })}
 
       <Panel
         title="Test suites"

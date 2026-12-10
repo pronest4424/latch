@@ -14,7 +14,7 @@ standards that are believed to resist known quantum attacks.
 
 | Piece | What it does | Status |
 |---|---|---|
-| **Post-quantum account** (`LatchAccount`) | Smart account that runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raises wait 1 day), optional guardian recovery (1–90 days, vetoable), ERC-1271. Any wallet relays and pays gas; it has no authority. | Contracts + console, tested locally and in a browser E2E; testnet deploy waits on funding |
+| **Post-quantum account** (`LatchAccount`) | Smart account that runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raises wait 1 day), optional guardian recovery (1–90 days, vetoable), ERC-1271. Any wallet relays and pays gas; it has no authority. | Deployed on Robinhood Chain mainnet 2026-12-10 (addresses below); tested locally and in a browser E2E |
 | **Hybrid account** (`LatchHybridAccount`) | Same, but every operation needs ML-DSA-44 **and** SLH-DSA-SHA2-128s over the same digest | same |
 | **Timelocked admin controller** (`LatchController`) | Holds `owner()`, ProxyAdmin or `DEFAULT_ADMIN_ROLE`. Every change needs an ML-DSA signature, then waits a public delay (1 hour–30 days) before anyone can execute it; cancel with a signature | same |
 | **Authority inspector** | Paste a Robinhood Chain address: follows owner, proxy admin (EIP-1967), AccessControl admins, Safe owners and timelocks down to the keys, and marks ECDSA keys whose public key is already on-chain | Live (RPC reads) |
@@ -126,6 +126,27 @@ cd contracts
 forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.com \
   --keystore ../.keys/evm-testnet --password-file ../.keys/evm-testnet.pass --broadcast
 cd .. && node scripts/sync-deployments.mjs testnet
+```
+
+### Mainnet (Robinhood Chain, chain id 4663)
+
+Deployed 2026-12-10 from `0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9` (8,872,525 gas, 0.000178 ETH). No contract has
+an owner, so the deployer holds no role. Live checks: [/console/evidence](https://mdas-psi.vercel.app/console/evidence).
+
+| Contract | Address |
+|---|---|
+| MLDSA44Verifier | [`0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF`](https://robinhoodchain.blockscout.com/address/0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF) |
+| SLHDSASha2128sVerifier | [`0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE`](https://robinhoodchain.blockscout.com/address/0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE) |
+| LatchAccountFactory | [`0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e`](https://robinhoodchain.blockscout.com/address/0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e) |
+| LatchHybridFactory | [`0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6`](https://robinhoodchain.blockscout.com/address/0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6) |
+| LatchControllerFactory | [`0x63fF4312D177E5417914C305f753f9F57ECa452c`](https://robinhoodchain.blockscout.com/address/0x63fF4312D177E5417914C305f753f9F57ECa452c) |
+
+The deployer runs it from its own keystore (`--account <name>` prompts for the password); then
+`node scripts/sync-deployments.mjs mainnet`. The mainnet end-to-end run:
+
+```powershell
+cast wallet decrypt-keystore <name> | npx tsx scripts/e2e-chain.ts --rpc https://rpc.mainnet.chain.robinhood.com --deployments contracts/deployments/4663.json
+node scripts/sync-deployments.mjs mainnet    # adds contracts/deployments/e2e-4663.json to the evidence page
 ```
 
 ## Tests
