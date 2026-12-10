@@ -62,6 +62,20 @@ function AddrLink({ network, address }: { network: NetworkName; address: string 
     </a>
   );
 }
+function SourceLink({ chainId, address, v }: { chainId: number; address: string; v?: { match: string } }) {
+  if (!v) return <span className="text-paper-dim">not verified</span>;
+  return (
+    <a
+      className="whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-paper"
+      href={`https://repo.sourcify.dev/${chainId}/${address}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Sourcify, {v.match === "exact_match" ? "exact match" : "match"}
+    </a>
+  );
+}
+
 const STAGES: Evidence["releaseStage"][] = ["local", "testnet", "mainnet"];
 const STAGE_TEXT: Record<Evidence["releaseStage"], string> = {
   local: "Contracts tested on a local chain only.",
@@ -282,6 +296,7 @@ export function EvidenceView({
                   <th className="py-2 pr-3 font-medium">Deploy tx</th>
                   <th className="py-2 pr-3 text-right font-medium">Block</th>
                   <th className="py-2 pr-3 text-right font-medium">Bytecode</th>
+                  <th className="py-2 pr-3 font-medium">Source</th>
                   <th className="py-2 font-medium">Status</th>
                 </tr>
               </thead>
@@ -317,6 +332,13 @@ export function EvidenceView({
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">
                         {c?.codeBytes != null ? `${n(c.codeBytes)} B` : "…"}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <SourceLink
+                          chainId={manifest[r.network].chainId}
+                          address={r.address}
+                          v={manifest[r.network].verified?.[r.address.toLowerCase()]}
+                        />
                       </td>
                       <td className="py-2">
                         {!c ? (
@@ -365,7 +387,8 @@ export function EvidenceView({
                 <div key={name} className="contents">
                   <dt className="text-paper-dim">{name} implementation</dt>
                   <dd>
-                    <AddrLink network={k} address={a} /> (made by its factory, locked)
+                    <AddrLink network={k} address={a} /> (made by its factory, locked),{" "}
+                    <SourceLink chainId={d.chainId} address={a} v={d.verified?.[a.toLowerCase()]} />
                   </dd>
                 </div>
               ))}

@@ -54,6 +54,27 @@ const minedAt = Number.isFinite(firstBlock) ? await blockTime(firstBlock) : null
 const e2eFile = join(root, "contracts/deployments", `e2e-${chainId}.json`);
 const e2e = existsSync(e2eFile) ? JSON.parse(readFileSync(e2eFile, "utf8")) : undefined;
 
+// Source verification on Sourcify (https://sourcify.dev), checked for every contract and implementation.
+async function sourcify(address) {
+  try {
+    const res = await fetch(`https://sourcify.dev/server/v2/contract/${chainId}/${address}`);
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j.match ? { match: j.match, verifiedAt: j.verifiedAt } : null;
+  } catch {
+    return null;
+  }
+}
+const allAddresses = [
+  ...names.map((n) => src[n]),
+  src.LatchAccountImplementation,
+  src.LatchHybridImplementation,
+  src.LatchControllerImplementation,
+].filter(Boolean);
+const verified = Object.fromEntries(
+  (await Promise.all(allAddresses.map(async (a) => [a.toLowerCase(), await sourcify(a)]))).filter(([, v]) => v),
+);
+
 const out = JSON.parse(readFileSync(join(root, "src/contracts/deployments.json"), "utf8"));
 out[network] = {
   chainId,
@@ -66,6 +87,7 @@ out[network] = {
     LatchController: src.LatchControllerImplementation,
   },
   ...(flag("demo") ? { demo: JSON.parse(flag("demo")) } : e2e?.demo ? { demo: e2e.demo } : out[network]?.demo ? { demo: out[network].demo } : {}),
+  ...(Object.keys(verified).length ? { verified } : {}),
   ...(e2e ? { e2e } : {}),
 };
 writeFileSync(join(root, "src/contracts/deployments.json"), JSON.stringify(out, null, 2) + "\n");

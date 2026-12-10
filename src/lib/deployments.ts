@@ -18,6 +18,8 @@ export type Deployment = {
   deployer?: Address;
   implementations?: Record<string, Address>;
   demo?: Record<string, Address | string | number>;
+  /** Source verification on Sourcify, keyed by lowercase address. */
+  verified?: Record<string, { match: string; verifiedAt: string }>;
   /** Written by scripts/e2e-chain.ts on a live chain. */
   e2e?: E2ERun;
 };

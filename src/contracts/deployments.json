@@ -58,6 +58,40 @@
       "eta": 1796869745,
       "executedAt": 1796875763
     },
+    "verified": {
+      "0xa6b0030835075dd4ecf864cf0277fc526d566ebf": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:13:36Z"
+      },
+      "0x07cc6ab286e3408cf65708ce218b4c6d7316bcee": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:13:46Z"
+      },
+      "0x11fe155bbf83558d4d198c5eb88fda4644d4120e": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:13:54Z"
+      },
+      "0xd8782178acc8607ce41bcd6731cfca14cc60eee6": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:14:02Z"
+      },
+      "0x63ff4312d177e5417914c305f753f9f57eca452c": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:14:10Z"
+      },
+      "0x77bd6f9e7f5215ff097edb3dd0ffe52790cbd6bc": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:14:18Z"
+      },
+      "0xe3c6c40b62b2a9a31a65bd48c6a1fc10688737c6": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:14:25Z"
+      },
+      "0x9d6b251be56ba5fc40adf7c49e64246aad626171": {
+        "match": "match",
+        "verifiedAt": "2026-12-10T04:14:32Z"
+      }
+    },
     "e2e": {
       "chainId": 4663,
       "ranAt": "2026-12-10T01:29:06.310Z",

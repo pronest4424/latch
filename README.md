@@ -131,7 +131,10 @@ cd .. && node scripts/sync-deployments.mjs testnet
 ### Mainnet (Robinhood Chain, chain id 4663)
 
 Deployed 2026-12-10 from `0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9` (8,872,525 gas, 0.000178 ETH). No contract has
-an owner, so the deployer holds no role. Live checks: [/console/evidence](https://mdas-psi.vercel.app/console/evidence).
+an owner, so the deployer holds no role. Source code of all eight contracts (five listed below plus the three
+implementations the factories made) is verified on [Sourcify](https://repo.sourcify.dev/4663/0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e)
+with creation and runtime bytecode both matching. It is a `match`, not an `exact_match`, because the build drops the
+CBOR metadata hash (`cbor_metadata = false`). Live checks: [/console/evidence](https://mdas-psi.vercel.app/console/evidence).
 
 End-to-end run on mainnet the same day (`contracts/deployments/e2e-4663.json`): 9 transactions, 41,860,556 gas,
 0.000843 ETH in fees. It created a post-quantum account, a hybrid account and a 1-hour controller, paid out of the
@@ -154,6 +157,14 @@ The deployer runs it from its own keystore (`--account <name>` prompts for the p
 ```powershell
 cast wallet decrypt-keystore <name> | npx tsx scripts/e2e-chain.ts --rpc https://rpc.mainnet.chain.robinhood.com --deployments contracts/deployments/4663.json
 node scripts/sync-deployments.mjs mainnet    # adds contracts/deployments/e2e-4663.json to the evidence page
+```
+
+Source verification (no key needed; the sync step then records the Sourcify result for the evidence page):
+
+```bash
+cd contracts
+forge verify-contract <address> src/LatchAccountFactory.sol:LatchAccountFactory --chain 4663 --verifier sourcify \
+  --constructor-args $(cast abi-encode "f(address)" <MLDSA44Verifier>) --watch
 ```
 
 ## Tests
