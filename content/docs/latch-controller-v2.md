@@ -8,9 +8,12 @@ order: 7
 cold key, that can call `pause()` on a protected contract without waiting for the timelock. Everything else is the
 same contract: queue, cancel, execute, the delay, key rotation, the digests and `latchKind()`.
 
-Status: written and tested, not deployed yet. The controllers already on mainnet and testnet are v1, they keep
-working as they are, and they cannot be upgraded to v2 (they are ERC-1167 clones). Exact signatures live in
-`contracts/src/LatchControllerV2.sol` and `contracts/src/LatchControllerV2Factory.sol`. Not audited.
+Status: live on Robinhood Chain testnet, not on mainnet yet. `LatchControllerV2Factory` is
+`0x0DAf6032027a1416E5E0d7f1A12711b064043BaD` (implementation `0x1aD286F7236638987945CA99764F622a2CCc71Ed`), both
+source-verified on Sourcify. A testnet run created a v2 controller, installed a cold key through the queue and paused
+a demo contract with it; the transactions are on the [evidence](/console/evidence) page. Controllers created from the
+v1 factory keep working as they are and cannot be upgraded to v2 (they are ERC-1167 clones). Exact signatures live
+in `contracts/src/LatchControllerV2.sol` and `contracts/src/LatchControllerV2Factory.sol`. Not audited.
 
 ## Why a break-glass pause
 

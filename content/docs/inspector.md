@@ -13,8 +13,8 @@ Give it an address and a network. The inspector builds an authority graph, up to
 - **Proxy slots.** It reads the EIP-1967 implementation, admin and beacon slots. A ProxyAdmin can replace all of the code, so that path is marked as an upgrade. A proxy with no admin slot is probably UUPS, where the owner authorises upgrades.
 - **Single-address roles.** It calls `owner`, `pendingOwner`, `admin`, `governance`, `guardian`, `pauser`, `minter`, `treasury` and `feeRecipient` where they exist.
 - **AccessControl.** If the contract supports AccessControl, it lists the holders of `DEFAULT_ADMIN_ROLE` when the contract makes them enumerable, and says so when it does not.
-- **Safes and timelocks.** For a Safe it lists the owners and the threshold. For an OpenZeppelin TimelockController it lists proposers and admins, because they still sign with their own keys.
-- **Latch contracts.** A contract that answers `latchKind()` with the account, hybrid or controller tag is a post-quantum end point. For a controller it also shows the delay.
+- **Safes and timelocks.** For a Safe it lists the owners and the threshold, and reads its transaction guard. For an OpenZeppelin TimelockController it lists proposers and admins, because they still sign with their own keys.
+- **Latch contracts.** A contract that answers `latchKind()` with the account, hybrid or controller tag, and whose code is a minimal proxy of the official Latch implementation for that tag on this network, is a post-quantum end point. Any contract can answer `latchKind()`, so one that does without being such a proxy is shown as "claims to be a Latch contract" and is not treated as post-quantum. For a controller it also shows the delay, and for a v2 controller whether its break-glass cold key is on.
 
 ## How keys are marked
 
@@ -24,7 +24,7 @@ Each address at the bottom of a path gets one of these marks:
 |---|---|
 | ECDSA, key public | A wallet that has sent at least one transaction. Its secp256k1 public key is on-chain already. |
 | ECDSA, key not yet public | A wallet that has never sent a transaction. Only the address, a hash of the key, is public until it does. |
-| Post-quantum | A Latch account, hybrid account or controller. Only an ML-DSA (and for hybrids also SLH-DSA) signature moves it. |
+| Post-quantum | A Latch account, hybrid account or controller, or a Safe with a Latch guard bound to it and no modules. Only an ML-DSA (and for hybrids also SLH-DSA) signature moves it; the guarded Safe also needs its owners. |
 | Inherits | A Safe, timelock or owned contract: as strong as the keys behind it. |
 | Renounced | Address zero: the power was given up. |
 
@@ -35,6 +35,8 @@ EIP-7702 delegated wallets still count as ECDSA keys.
 Findings are sorted by level. An exposed ECDSA key that can upgrade the contract or holds owner or admin power is critical; other exposed keys are high; unexposed ECDSA keys are medium.
 
 The score runs from 0 to 100. It is 0 when no ECDSA key sits at the bottom of any path. Otherwise it starts at 40, adds 15 per exposed key (up to 30), 20 if someone can upgrade the code, and 10 if any address in the graph holds ETH, then subtracts 25 if none of the ECDSA keys has a public key on-chain yet. It is a sorting aid, not a measure of risk in money.
+
+A Safe whose guard is a genuine [LatchSafeGuard](/docs/latch-safe-guard) bound to it (its runtime code matches the compiled contract apart from the Safe and verifier addresses, and the verifier is the network's official `MLDSA44Verifier`), with no modules enabled, needs an ML-DSA-44 co-signature for every transaction. Its ECDSA owners alone cannot move anything, so the report lists them in the Safe's details and does not count them as ECDSA keys in the graph or the score. If the Safe has modules enabled (they run without the guard on Safe v1.3 / v1.4), or its modules cannot be read, the owners are counted as before and a finding says why.
 
 ## Builder record from HEY
 

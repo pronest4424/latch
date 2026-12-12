@@ -58,7 +58,7 @@ its own.
   </tr>
 </table>
 
-New since v0.1.0, tested in Foundry and not deployed yet: **LatchControllerV2**, a controller with a separate cold
+New since v0.1.0, live on testnet and not on mainnet yet: **LatchControllerV2**, a controller with a separate cold
 key that can `pause()` a protected contract in one block and do nothing else; **LatchSafeGuard**, a Safe guard that
 requires an ML-DSA-44 co-signature on every Safe transaction (tested against the real Safe v1.4.1 on a testnet
 fork); and **LatchBatchVerifier**, which checks several signatures in one call and stops at the first bad one. In

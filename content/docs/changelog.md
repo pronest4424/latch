@@ -8,15 +8,25 @@ Each release is a tag in the [source repository](https://github.com/pronest4424/
 
 ## Unreleased
 
-Not audited. The new contracts are tested in Foundry and not deployed yet; the v1 contracts on mainnet and testnet are unchanged.
+Not audited. The new contracts are deployed on testnet only; the v1 contracts on mainnet and testnet are unchanged.
 
 ### Console and API
 
 - [Watchtower](/docs/watchtower) at `/console/watchtower`: sign in with your wallet and get a signed webhook or Telegram alert when a Latch account, controller (v1 or v2) or Safe guard you watch emits an event. Webhooks must be public `https` hosts; each alert is signed over its timestamp and body with a secret shown once. Free, up to 10 subscriptions per wallet.
 - [Migration plan](/docs/migration-plan) on every authority report for a contract: enter the new owner and get the exact handover calls (proxy admin, Ownable and Ownable2Step, AccessControl), who must send each one, and an advisory `eth_call` simulation.
 - [Authority badge](/docs/badge): `/badge/<address>.svg` shows what the latest report found (ECDSA keys in control, or post-quantum keys only) and the exposure score, with Markdown and HTML snippets on the report page.
+- Controllers: choose v1 or v2 (break-glass pause) when deploying where the v2 factory exists (testnet for now). A v2 controller's page shows its cold key and break-glass nonce, queues setting, rotating or turning off the cold key with the main key, and runs a break-glass pause signed by the cold keyfile. It only pauses; unpausing waits the full delay.
+- New [Safe guard](/console/safe-guard) page: read a Safe's owners, modules and guard; deploy a LatchSafeGuard bound to it (testnet for now); get the `setGuard` call for the Safe app; co-sign a Safe transaction with the guard's ML-DSA-44 key, checked against the Safe's and the guard's own hashes; optionally execute it from the executor's wallet.
+- Inspector: names LatchControllerV2 and whether its break-glass key is on. A Safe guarded by a genuine LatchSafeGuard with no modules counts as post-quantum: its ECDSA owners are no longer scored as paths to power. With modules enabled they still count, and the report says why.
+- Inspector: a contract is only treated as a Latch account or controller when its code is a proxy of an official Latch implementation, and a Safe guard only when its code is the real LatchSafeGuard with the official verifier. Before, answering `latchKind()` was enough, so a look-alike contract could have shown as post-quantum (and earned a "post-quantum keys only" badge).
+- Evidence: a "v2 end-to-end run" panel with the testnet transactions; the testnet table lists LatchControllerV2Factory and LatchBatchVerifier with their Sourcify links.
+- Fix: the create forms could track and link a stale predicted address when the settings changed just before deploying.
 - The credits panel shows, before you ask for a quote, whether your wallet's LATCH balance gives the holder rate (`GET /api/token-tier`).
 - New API endpoints: `/api/watchtower/subscriptions` (GET, POST), `/api/watchtower/subscriptions/{id}` (PATCH, DELETE), `POST /api/watchtower/tick` (operator only, needs `WATCHTOWER_TICK_SECRET`), `POST /api/migration-plan`, `GET /api/token-tier`, `GET /badge/{address}.svg`.
+
+### Deployments
+
+- Robinhood Chain testnet (46630): `LatchControllerV2Factory` `0x0DAf6032027a1416E5E0d7f1A12711b064043BaD` (implementation `0x1aD286F7236638987945CA99764F622a2CCc71Ed`) and `LatchBatchVerifier` `0x67aBb552a6D05F74F80421Afd085feA11E1F2934`, all Sourcify-verified. An on-chain run created a v2 controller, installed a cold key through the queue and paused a demo contract with it, and installed a `LatchSafeGuard` on a fresh Safe v1.4.1 and moved ETH with an ML-DSA-44 co-signature; see the evidence page. Not on mainnet yet.
 
 ### Contracts
 

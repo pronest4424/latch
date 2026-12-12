@@ -9,9 +9,11 @@ Once it is installed with `setGuard`, every Safe transaction needs the usual own
 ML-DSA-44 signature over the same transaction. Someone who recovers the owners' ECDSA keys, today or with a future
 quantum computer, still cannot move anything without the ML-DSA key.
 
-Status: written and tested, not deployed (one guard is deployed per Safe, by you). It was tested against the real
-Safe v1.4.1 contracts on a Robinhood Chain testnet fork. Exact signatures live in `contracts/src/LatchSafeGuard.sol`.
-Not audited.
+Status: there is no shared deployment, because each Safe gets its own guard, deployed by you. It has been run on
+Robinhood Chain testnet against the real Safe v1.4.1: a fresh Safe installed a guard
+(`0x1b2EB8F4Ed5850ACd4C7940892D7C0231853817e`, Sourcify-verified) and moved ETH with the owner signature plus an
+ML-DSA-44 co-signature; see the [evidence](/console/evidence) page. It was also tested on a fork of the same
+contracts. Exact signatures live in `contracts/src/LatchSafeGuard.sol`. Not audited.
 
 ## Read this first: a guard can freeze a Safe
 
