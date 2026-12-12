@@ -1,12 +1,24 @@
 ---
 title: Changelog
-description: What has changed in Latch, starting with everything in the repository that has not been released yet.
+description: What changed in each Latch release, with the date it was tagged and the deployments it shipped with.
 group: Project
 order: 2
 ---
-Latch has no tagged release yet. Everything below is in the repository and still unreleased; names, interfaces and formats can change before a first release. Deployed addresses, gas figures and test results are not listed here because they come from live data: see [contracts](/docs/contracts) and [evidence](/docs/evidence).
+Each release is a tag in the [source repository](https://github.com/pronest4424/latch/releases). Latch is pre-1.0: names, interfaces and formats can still change between releases. Live gas figures and test results are on the [evidence](/docs/evidence) page.
 
 ## Unreleased
+
+Nothing yet.
+
+## 0.1.0 (2026-12-12)
+
+The first release. Not audited.
+
+### Deployments
+
+- Robinhood Chain mainnet (4663), deployed 2026-12-10: `MLDSA44Verifier` `0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF`, `SLHDSASha2128sVerifier` `0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE`, `LatchAccountFactory` `0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e`, `LatchHybridFactory` `0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6`, `LatchControllerFactory` `0x63fF4312D177E5417914C305f753f9F57ECa452c`.
+- Robinhood Chain testnet (46630), deployed 2026-12-10: `MLDSA44Verifier` `0xca16192c151d59ad4388e5cb56F8B300F3132FBe`, `SLHDSASha2128sVerifier` `0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6`, `LatchAccountFactory` `0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f`, `LatchHybridFactory` `0x527772B219FAeCA06bCe31bBDca05EADF126Ca53`, `LatchControllerFactory` `0x07A14638CC056DA59286802C5E35375faD7C64Ca`.
+- All sixteen contracts on both networks (including the three implementations per network) are source-verified on Sourcify. A mainnet end-to-end run of 9 transactions created an account, a hybrid account and a 1-hour controller, paid with post-quantum signatures, and executed the queued operation after its delay; see [evidence](/docs/evidence).
 
 ### Contracts
 
@@ -31,6 +43,7 @@ Latch has no tagged release yet. Everything below is in the repository and still
 - Public JSON endpoints for health, network status and inspections, with per-IP rate limits.
 - A public, read-only MCP server over streamable HTTP for AI agents.
 - This documentation, the agents page, `llms.txt`, and a public status page with uptime probes.
+- Source code released under the MIT licence, with CONTRIBUTING.md and a private security reporting policy (SECURITY.md).
 
 ### HEY Research Lab
 
@@ -42,4 +55,4 @@ Latch has no tagged release yet. Everything below is in the repository and still
 
 ## How entries are written
 
-Each release will get a section with the date it was tagged and links to the deployed addresses and evidence for that release. Security fixes will credit the reporter if they want to be named; see [disclosure](/docs/disclosure).
+Each release gets a section with the date it was tagged and the deployed addresses and evidence for that release. Security fixes will credit the reporter if they want to be named; see [disclosure](/docs/disclosure).
