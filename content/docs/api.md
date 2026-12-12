@@ -29,6 +29,7 @@ Base URL: the site's own origin, for example `https://<site>/api/...`.
 | `GET /api/inspections/{id}` | One stored report |
 | `GET /api/system-status` | Probe results behind the [status page](/status) |
 | `GET /api/mcp`, `POST /api/mcp` | The [MCP server](/docs/mcp) |
+| `GET /api/hey/builder?address=0x…` | HEY Research Lab's builder record for a Robinhood Chain mainnet contract, `{ card }`, `card` is null when HEY has none; see [inspector](/docs/inspector#builder-record-from-hey) |
 | `GET /llms.txt` | A plain-text summary for AI agents |
 | `GET /docs/search-index.json` | The docs search index |
 

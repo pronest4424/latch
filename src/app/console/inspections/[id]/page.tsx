@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/console-shell";
 import { AuthorityGraph } from "@/components/survey/authority-graph";
 import { FindingsList } from "@/components/survey/findings-list";
+import { HeyBuilderCard } from "@/components/survey/hey-card";
 import { PlanSteps, RecipeList, RiskList } from "@/components/survey/plan-view";
 import { ReportActions } from "@/components/survey/report-actions";
 import { ScoreRuler } from "@/components/survey/score-ruler";
@@ -166,6 +167,8 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
           <RiskList risks={plan.risks} />
         </Panel>
       </div>
+
+      {r.network === "mainnet" && <HeyBuilderCard address={r.target} className="mt-6" />}
 
       <Panel title="How to fix" note="Make a workspace to track these steps" className="mt-6" id="fix">
         <RecipeList plan={plan} />

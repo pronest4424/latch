@@ -36,6 +36,17 @@ Findings are sorted by level. An exposed ECDSA key that can upgrade the contract
 
 The score runs from 0 to 100. It is 0 when no ECDSA key sits at the bottom of any path. Otherwise it starts at 40, adds 15 per exposed key (up to 30), 20 if someone can upgrade the code, and 10 if any address in the graph holds ETH, then subtracts 25 if none of the ECDSA keys has a public key on-chain yet. It is a sorting aid, not a measure of risk in money.
 
+## Builder record from HEY
+
+On mainnet the report also asks [HEY Research Lab](https://heyresearch.xyz), an independent index of who is building on Robinhood Chain, whether it has published a project for the inspected contract. If it has, a separate panel shows HEY's status label in its own words, the Verified Builder mark when HEY shows it, the latest meaningful ship, the number of meaningful ships in 30 days and the latest change, with a link to the project on HEY.
+
+- Nothing is shown when HEY has no project for the contract or cannot be reached. That says nothing about the contract.
+- "Not measured" means HEY does not know, never zero.
+- When HEY's project names a different contract, the panel says so and does not link the two.
+- Building activity is not about keys. It never enters the exposure score above, and a busy builder can still sit behind one exposed ECDSA key.
+
+The data comes from HEY's public Partner Card (`/api/v1/builder`), read by Latch's server with the integration name `latch` and kept for at most 60 seconds.
+
 ## Reports
 
 Each run is stored on the server with a short id so you can share it; the same address on the same network is reused for one minute instead of being read again. The JSON is at `/api/inspections/<id>`. Inspections are rate limited per IP. The same engine runs in the CLI (`latchkit inspect`) and the [MCP server](/docs/mcp).

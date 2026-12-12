@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { HeyBuilderCard } from "@/components/survey/hey-card";
+import { BRAND } from "@/lib/brand";
 import { formatEther } from "viem";
 import type { Evidence } from "@/lib/evidence";
 import type { Deployment } from "@/lib/deployments";
@@ -559,6 +561,10 @@ export function EvidenceView({
           </Panel>
         );
       })}
+
+      {BRAND.token.address && (
+        <HeyBuilderCard address={BRAND.token.address} title={`${BRAND.name} on HEY Research Lab`} />
+      )}
 
       <Panel
         title="Test suites"
