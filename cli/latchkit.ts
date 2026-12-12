@@ -8,14 +8,25 @@ import { getAddress, isHex, toHex, type Address, type Hex } from "viem";
 import {
   ACTION,
   accountDigest,
+  breakGlassDigest,
   controllerDigest,
   erc1271Digest,
   fingerprint,
   opId,
+  safeGuardDigest,
+  safeGuardSuffix,
+  safeTxHash,
   type Call,
 } from "../src/lib/latch/digest";
 import { SCHEMES, keyId, signDigest, verifyDigest, type Scheme } from "../src/lib/latch/pq";
-import { encodeAccountExecute, encodeControllerQueue, encodeControllerCancel, encodeHybridExecute } from "../src/lib/latch/abi";
+import {
+  encodeAccountExecute,
+  encodeBreakGlassPause,
+  encodeControllerQueue,
+  encodeControllerCancel,
+  encodeHybridExecute,
+  encodeSetColdKey,
+} from "../src/lib/latch/abi";
 import { createKeyfile, unlockKeyfile, type Keyfile } from "./keyfile";
 
 const VERSION = "1.0.0";
@@ -48,6 +59,17 @@ function hexArg(v: string, what: string): Hex {
   if (existsSync(v)) v = readFileSync(v, "utf8").trim();
   if (!isHex(v)) throw new Error(`${what} must be 0x-hex (or a file containing it)`);
   return v as Hex;
+}
+
+/** A public key as hex, a file holding hex, or a keyfile (its public key; must be ML-DSA-44). Empty "0x" is allowed. */
+function pubkeyArg(v: string): Hex {
+  if (v === "0x") return "0x";
+  if (existsSync(v) && v.endsWith(".json")) {
+    const kf = JSON.parse(readFileSync(v, "utf8")) as Keyfile;
+    if (kf.scheme !== "ml-dsa-44") throw new Error("the cold key must be an ML-DSA-44 keyfile");
+    return kf.publicKey as Hex;
+  }
+  return hexArg(v, "pubkey");
 }
 
 function deadlineArg(v: string): bigint {
@@ -110,6 +132,10 @@ Digests (what you sign)
   digest controller --chain <id> --controller <addr> --nonce <n> --action queue|cancel
                     (--op <opId> | --target <addr> --value <wei> --data <hex> --salt <bytes32>)
   digest erc1271    --chain <id> --account <addr> --hash <bytes32>
+  digest break-glass --chain <id> --controller <addr> --nonce <breakGlassNonce> --target <addr>
+                    (LatchControllerV2; sign it with the cold keyfile)
+  digest safe-guard --chain <id> --guard <addr> --safe <addr> --safe-nonce <n> --executor <addr>
+                    (--safe-tx-hash <bytes32> | --to <addr> --value <wei> --data <hex> [--operation 0|1])
   fingerprint <digest>                                       the ten words to compare on two screens
 
 Sign and check
@@ -121,6 +147,9 @@ Calldata to relay (send with any wallet; it only pays gas)
   calldata hybrid     --calls <calls.json> --deadline <unix> --sig <hex|file> --slh-sig <hex|file>
   calldata queue      --target <addr> --value <wei> --data <hex> --salt <bytes32> --sig <hex|file>
   calldata cancel     --op <opId> --sig <hex|file>
+  calldata set-cold-key --pubkey <hex|file|keyfile>        data for the queued LatchControllerV2 self op
+  calldata break-glass  --target <addr> --sig <hex|file>   LatchControllerV2.breakGlassPause
+  calldata safe-cosig   --sig <hex|file>                   block to append to the Safe owners' signatures
 
 Chain (read-only)
   inspect <address> [--network mainnet|testnet]              who can change this contract, and with which keys
@@ -194,7 +223,41 @@ async function main() {
         printDigest(d, { opId: id, action: action === 1 ? "queue" : "cancel" });
       } else if (kind === "erc1271") {
         printDigest(erc1271Digest({ chainId, account: getAddress(str(flags, "account")), hash: hexArg(str(flags, "hash"), "hash") }));
-      } else throw new Error("digest account|controller|erc1271");
+      } else if (kind === "break-glass") {
+        const d = breakGlassDigest({
+          chainId,
+          controller: getAddress(str(flags, "controller")),
+          nonce: BigInt(str(flags, "nonce")),
+          target: getAddress(str(flags, "target")),
+        });
+        printDigest(d, { action: "break-glass pause", target: getAddress(str(flags, "target")) });
+      } else if (kind === "safe-guard") {
+        const safe = getAddress(str(flags, "safe"));
+        const safeNonce = BigInt(str(flags, "safe-nonce"));
+        const txHash =
+          typeof flags["safe-tx-hash"] === "string"
+            ? hexArg(str(flags, "safe-tx-hash"), "safe-tx-hash")
+            : safeTxHash({
+                chainId,
+                safe,
+                tx: {
+                  to: getAddress(str(flags, "to")),
+                  value: BigInt(str(flags, "value", "0")),
+                  data: hexArg(str(flags, "data", "0x"), "data"),
+                  operation: str(flags, "operation", "0") === "1" ? 1 : 0,
+                  nonce: safeNonce,
+                },
+              });
+        const d = safeGuardDigest({
+          chainId,
+          guard: getAddress(str(flags, "guard")),
+          safe,
+          safeNonce,
+          safeTxHash: txHash,
+          executor: getAddress(str(flags, "executor")),
+        });
+        printDigest(d, { safeTxHash: txHash, executor: getAddress(str(flags, "executor")) });
+      } else throw new Error("digest account|controller|erc1271|break-glass|safe-guard");
       return;
     }
 
@@ -257,7 +320,13 @@ async function main() {
         );
       } else if (kind === "cancel") {
         console.log(encodeControllerCancel(hexArg(str(flags, "op"), "op"), hexArg(str(flags, "sig"), "sig")));
-      } else throw new Error("calldata account|hybrid|queue|cancel");
+      } else if (kind === "set-cold-key") {
+        console.log(encodeSetColdKey(pubkeyArg(str(flags, "pubkey"))));
+      } else if (kind === "break-glass") {
+        console.log(encodeBreakGlassPause(getAddress(str(flags, "target")) as Address, hexArg(str(flags, "sig"), "sig")));
+      } else if (kind === "safe-cosig") {
+        console.log(safeGuardSuffix(hexArg(str(flags, "sig"), "sig")));
+      } else throw new Error("calldata account|hybrid|queue|cancel|set-cold-key|break-glass|safe-cosig");
       return;
     }
 

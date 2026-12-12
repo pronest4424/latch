@@ -6,6 +6,7 @@ import {
   latchAccountFactoryAbi,
   latchControllerAbi,
   latchControllerFactoryAbi,
+  latchControllerV2Abi,
   latchHybridAccountAbi,
   latchHybridFactoryAbi,
   mldsa44VerifierAbi,
@@ -98,3 +99,13 @@ export const adminCall = {
       args: [proxy, impl, data],
     }),
 };
+
+/** LatchControllerV2.breakGlassPause(target, coldSig). */
+export function encodeBreakGlassPause(target: Address, coldSig: Hex): Hex {
+  return encodeFunctionData({ abi: latchControllerV2Abi, functionName: "breakGlassPause", args: [target, coldSig] });
+}
+
+/** LatchControllerV2.setColdKey(pk): the data of the queued self op (empty pk turns break-glass off). */
+export function encodeSetColdKey(coldPublicKey: Hex): Hex {
+  return encodeFunctionData({ abi: latchControllerV2Abi, functionName: "setColdKey", args: [coldPublicKey] });
+}
