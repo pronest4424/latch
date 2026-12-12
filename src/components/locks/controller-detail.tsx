@@ -2,16 +2,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { decodeFunctionData, encodeFunctionData, formatEther, isAddress, isHex, keccak256, parseAbi, parseEther, stringToBytes, type Address, type Hex } from "viem";
-import { ACTION, controllerDigest, fingerprint, opId as computeOpId } from "@/lib/latch/digest";
+import { ACTION, controllerDigest, fingerprint } from "@/lib/latch/digest";
 import { CHAINS, explorer, type NetworkName } from "@/lib/latch/chains";
-import { adminCall, controllerAbi, encodeControllerCancel, encodeControllerExecute, encodeControllerQueue, selfCall } from "@/lib/latch/abi";
+import { adminCall, controllerAbi, encodeControllerCancel, encodeControllerExecute, selfCall } from "@/lib/latch/abi";
 import { formatDelay } from "@/lib/inspect/inspect";
 import { actions, useStore } from "@/lib/client/store";
 import { publicClient, relay, useWallet } from "@/lib/client/wallet";
-import { download, readActivity, readController, readKind, readQueue, toCsv, type ControllerState, type QueuedOp } from "@/lib/client/latch-read";
+import { download, readActivity, readController, readControllerV2, readKind, readQueue, toCsv, type ControllerState, type ControllerV2State, type QueuedOp } from "@/lib/client/latch-read";
 import { Button, Copy, Field, Input, Mark, Note, Panel, Select, Stat, cx } from "@/components/ui";
+import { BreakGlassPanel, ColdKeyPanel } from "./break-glass";
 import { CallRows, emptyRow, rowToCall, type Row } from "./call-builder";
-import { randomSalt } from "./create-form";
+import { queueChange } from "./controller-queue";
 import { usePQAction } from "./use-pq-action";
 
 const KNOWN = parseAbi([
@@ -26,6 +27,7 @@ const KNOWN = parseAbi([
   "function rotateKey(bytes newPk)",
   "function pause()",
   "function unpause()",
+  "function setColdKey(bytes newColdPk)",
 ]);
 
 export function describeCall(target: Address, data: Hex, value: bigint, self: Address) {
@@ -35,6 +37,10 @@ export function describeCall(target: Address, data: Hex, value: bigint, self: Ad
     const on = target.toLowerCase() === self.toLowerCase() ? "this controller" : `${target.slice(0, 10)}…`;
     const args = (d.args ?? []).map((a) => (typeof a === "string" && a.length > 42 ? `${a.slice(0, 10)}…` : String(a)));
     if (d.functionName === "setDelay") return `Change this controller's delay to ${formatDelay(Number(d.args![0]))}`;
+    if (d.functionName === "setColdKey") {
+      const pk = d.args![0] as Hex;
+      return pk === "0x" ? "Turn off this controller's break-glass pause (clear the cold key)" : `Set this controller's break-glass cold key to ${fingerprint(keccak256(pk)).split(" ").slice(0, 4).join(" ")}…`;
+    }
     if (d.functionName === "rotateKey") return `Rotate this controller's key to ${fingerprint(keccak256(d.args![0] as Hex)).split(" ").slice(0, 4).join(" ")}…`;
     return `${d.functionName}(${args.join(", ")}) on ${on}`;
   } catch {
@@ -63,6 +69,7 @@ export function ControllerDetail({ address, network: n0 }: { address: Address; n
   const keys = useStore((s) => s.keys);
   const tracked = useStore((s) => s.tracked);
   const [state, setState] = useState<ControllerState | null>(null);
+  const [v2, setV2] = useState<ControllerV2State | null>(null);
   const [ops, setOps] = useState<QueuedOp[] | null>(null);
   const [err, setErr] = useState("");
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -70,8 +77,9 @@ export function ControllerDetail({ address, network: n0 }: { address: Address; n
   const reload = useCallback(async () => {
     try {
       if ((await readKind(network, address)) !== "controller") return setErr(`No Latch controller at this address on ${network}.`);
-      const s = await readController(network, address);
+      const [s, b] = await Promise.all([readController(network, address), readControllerV2(network, address)]);
       setState(s);
+      setV2(b);
       setOps(await readQueue(network, address, s.grace));
     } catch (e) {
       setErr((e as Error).message.split("\n")[0]);
@@ -103,6 +111,7 @@ export function ControllerDetail({ address, network: n0 }: { address: Address; n
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <Mark tone="pq">ML-DSA-44 controller</Mark>
+        {v2 && <Mark tone="ok">v2, break-glass pause</Mark>}
         <Mark tone="muted">{network}</Mark>
         <a className="hex text-sm underline decoration-line-strong underline-offset-4" href={explorer(network, "address", address)} target="_blank" rel="noreferrer">
           {address}
@@ -126,6 +135,20 @@ export function ControllerDetail({ address, network: n0 }: { address: Address; n
         <span className="text-paper-dim">Key words: </span>
         {fingerprint(state.keyHash)} {key ? <Mark tone="ok">in this browser</Mark> : <Mark tone="ecdsa">not in this browser</Mark>}
       </p>
+      {v2 && (
+        <p className="text-sm">
+          <span className="text-paper-dim">Break-glass cold key: </span>
+          {v2.coldKeyOn ? (
+            <>
+              {fingerprint(v2.coldKeyHash)} <span className="hex text-paper-dim">({v2.coldKeyHash.slice(0, 10)}…)</span>
+            </>
+          ) : (
+            "off"
+          )}
+          <span className="text-paper-dim"> · break-glass nonce </span>
+          <span className="tabular-nums">{v2.breakGlassNonce.toString()}</span>
+        </p>
+      )}
 
       <Queue address={address} network={network} ops={live} now={now} onCancel={cancel} canSign={!!key} reload={reload} />
       {pq.ui}
@@ -133,6 +156,12 @@ export function ControllerDetail({ address, network: n0 }: { address: Address; n
         <NewChange address={address} network={network} state={state} keyId={key?.keyId} reload={reload} />
         <Adopt address={address} network={network} />
       </div>
+      {v2 && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ColdKeyPanel address={address} network={network} state={state} v2={v2} mainKey={key} reload={reload} />
+          <BreakGlassPanel address={address} network={network} v2={v2} reload={reload} />
+        </div>
+      )}
       <ControllerActivity address={address} network={network} />
     </div>
   );
@@ -262,18 +291,7 @@ function NewChange({ address, network, state, keyId, reload }: { address: Addres
           setErr("");
           try {
             const op = await build();
-            const salt = randomSalt();
-            const id = computeOpId({ ...op, salt });
-            const nonce = (await publicClient(network).readContract({ address, abi: controllerAbi, functionName: "nonce" })) as bigint;
-            const digest = controllerDigest({ chainId: CHAINS[network].id, controller: address, nonce, action: ACTION.QUEUE, opId: id });
-            pq.start({
-              network,
-              summary: `Queue: ${describeCall(op.target, op.data, op.value, address)}`,
-              digest,
-              keys: key ? [key] : [],
-              buildTx: ([sig]) => ({ to: address, data: encodeControllerQueue(op.target, op.value, op.data, salt, sig) }),
-              onDone: () => void reload(),
-            });
+            await queueChange(pq.start, { network, controller: address, key, op, summary: `Queue: ${describeCall(op.target, op.data, op.value, address)}`, onDone: () => void reload() });
           } catch (e2) {
             setErr((e2 as Error).message);
           }

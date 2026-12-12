@@ -121,7 +121,12 @@ export function buildPlan(
       name: "Post-quantum treasury account",
       summary: "Move the value to a Latch smart account. Only an ML-DSA-44 signature can move it; the relaying wallet only pays gas.",
       applicable: (isWallet || isSafe) && !clean,
-      reason: isWallet || isSafe ? `The value sits behind ${isSafe ? "a Safe of ECDSA owners" : "one ECDSA key"}.` : "The target is not a wallet or Safe that holds value directly.",
+      reason:
+        isSafe && isPq(target)
+          ? "The Safe already needs a post-quantum co-signature from its Latch guard."
+          : isWallet || isSafe
+            ? `The value sits behind ${isSafe ? "a Safe of ECDSA owners" : "one ECDSA key"}.`
+            : "The target is not a wallet or Safe that holds value directly.",
       href: "/console/accounts",
     },
     {

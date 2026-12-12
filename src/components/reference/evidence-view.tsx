@@ -562,6 +562,87 @@ export function EvidenceView({
         );
       })}
 
+      {live.map((k) => {
+        const run = manifest[k].e2eV2;
+        if (!run) return null;
+        const consoleLink = (name: string, a: string) =>
+          /guard/i.test(name) || !/controller|safe/i.test(name)
+            ? null
+            : /controller/i.test(name)
+              ? `/console/controllers/${a}?network=${k}`
+              : `/console/safe-guard?safe=${a}&network=${k}`;
+        return (
+          <Panel key={`e2e-v2-${k}`} title={`v2 end-to-end run on ${CHAINS[k].name}`} note={`Ran ${when(run.ranAt)}`}>
+            <p className="mb-3 max-w-3xl text-sm text-paper-dim">
+              Real transactions for the v2 contracts: a LatchControllerV2 break-glass pause signed by its cold key, and a Safe transaction co-signed for a
+              LatchSafeGuard. The relayer <AddrLink network={k} address={run.relayer} /> paid the gas and holds no authority over them.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="text-paper-dim">
+                  <tr className="border-b border-line">
+                    <th className="py-2 pr-3 font-medium">Step</th>
+                    <th className="py-2 pr-3 font-medium">Transaction</th>
+                    <th className="py-2 pr-3 text-right font-medium">Block</th>
+                    <th className="py-2 pr-3 text-right font-medium">Gas</th>
+                    <th className="py-2 text-right font-medium">Fee</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {run.transactions.map((t) => (
+                    <tr key={t.hash} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-3 font-semibold">{t.label}</td>
+                      <td className="py-2 pr-3">
+                        <TxLink network={k} hash={t.hash} />
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{n(t.block)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{n(t.gasUsed)}</td>
+                      <td className="py-2 text-right tabular-nums">{eth(t.feeWei)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-paper-dim">
+              {run.transactions.length} transactions, {n(run.totals.gas)} gas, {eth(run.totals.feeWei)} in fees.
+            </p>
+            {run.checks.length > 0 && (
+              <>
+                <h3 className="wide mt-5 mb-2 text-sm font-semibold">Checks in the same run</h3>
+                <ul className="divide-y divide-line border-y border-line text-sm">
+                  {run.checks.map((c) => (
+                    <li key={c.label} className="grid gap-1 py-2 sm:grid-cols-[240px_1fr]">
+                      <span className="text-paper-dim">{c.label}</span>
+                      <span className="hex break-all">{c.result}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {Object.keys(run.contracts).length > 0 && (
+              <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
+                {Object.entries(run.contracts).map(([name, a]) => {
+                  const href = consoleLink(name, a);
+                  return (
+                    <div key={name} className="contents">
+                      <dt className="text-paper-dim">{label(name)}</dt>
+                      <dd>
+                        <AddrLink network={k} address={a} />{" "}
+                        {href && (
+                          <a className="whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-paper" href={href}>
+                            live state in the console
+                          </a>
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+          </Panel>
+        );
+      })}
+
       {BRAND.token.address && (
         <HeyBuilderCard address={BRAND.token.address} title={`${BRAND.name} on HEY Research Lab`} />
       )}

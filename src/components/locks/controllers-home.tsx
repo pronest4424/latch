@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { encodeFunctionData, type Address, type Hex } from "viem";
+import { latchControllerV2FactoryAbi } from "@/contracts/abis";
 import { controllerFactoryAbi } from "@/lib/latch/abi";
 import { deployments } from "@/lib/deployments";
 import { evidence } from "@/lib/evidence";
@@ -57,17 +58,23 @@ function CreateController() {
   const [keyId, setKeyId] = useState("");
   const [delay, setDelay] = useState(2 * 86400);
   const [salt, setSalt] = useState<Hex>("0x");
+  const [version, setVersion] = useState<"v1" | "v2">("v1");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ tone: "ok" | "error" | "info"; text: React.ReactNode } | null>(null);
   // Random salt only on the client, so server and client HTML match.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setSalt(randomSalt()), []);
-  const factory = deployments()[network]?.contracts.LatchControllerFactory?.address;
+  // v2 (break-glass pause) only where its factory is deployed; everywhere else the choice falls back to v1.
+  const v2Factory = deployments()[network]?.contracts.LatchControllerV2Factory?.address;
+  const v = version === "v2" && v2Factory ? "v2" : "v1";
+  const factory = v === "v2" ? v2Factory : deployments()[network]?.contracts.LatchControllerFactory?.address;
+  // Both factories have the same create/predict signatures.
+  const factoryAbi = v === "v2" ? latchControllerV2FactoryAbi : controllerFactoryAbi;
   const key = keys.find((k) => k.keyId === keyId);
   const ready = !!factory && !!key && salt.length === 66;
   const pred = usePrediction(
     network,
-    ready ? () => publicClient(network).readContract({ address: factory!, abi: controllerFactoryAbi, functionName: "predict", args: [key!.publicKey, BigInt(delay), salt] }) : null,
+    ready ? () => publicClient(network).readContract({ address: factory!, abi: factoryAbi, functionName: "predict", args: [key!.publicKey, BigInt(delay), salt] }) as Promise<Address> : null,
     [ready, network, factory, keyId, delay, salt],
   );
 
@@ -79,6 +86,36 @@ function CreateController() {
         </div>
       )}
       <div className="space-y-4">
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium text-paper-dim">Version</legend>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["v1", "v1"],
+                ["v2", "v2 (break-glass pause)"],
+              ] as const
+            ).map(([id, text]) => {
+              const off = id === "v2" && !v2Factory;
+              return (
+                <label
+                  key={id}
+                  className={`border px-3 py-1.5 text-sm ${off ? "cursor-not-allowed border-line text-paper-dim" : "cursor-pointer"} ${v === id ? "border-paper bg-paper text-prussian-ink" : off ? "" : "border-line-strong"}`}
+                >
+                  <input type="radio" name="version" className="sr-only" disabled={off} checked={v === id} onChange={() => setVersion(id)} />
+                  {text}
+                  {off && ` · not on ${network} yet`}
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-paper-dim">
+            {v === "v2"
+              ? "v2 adds a second, offline ML-DSA-44 key (the cold key) that can pause a protected contract at once and do nothing else. It starts off; you set it later with a queued change."
+              : v2Factory
+                ? "v1 is the controller as deployed so far: every change waits the delay, including a pause."
+                : `The v2 controller (break-glass pause) is not deployed on ${network} yet. v1: every change waits the delay, including a pause.`}
+          </p>
+        </fieldset>
         <KeyPicker scheme="ml-dsa-44" value={keyId} onChange={setKeyId} label="ML-DSA-44 key that will sign every change" />
         <fieldset>
           <legend className="mb-1 text-sm font-medium text-paper-dim">Public delay before a change can run</legend>
@@ -105,7 +142,8 @@ function CreateController() {
           <div className="hex mt-1">{pred.addr ?? (ready ? "computing…" : "pick a key")}</div>
           {pred.exists && <p className="mt-1 text-sm text-sodium">Already deployed with these settings. Pick a new salt or track it.</p>}
           <div className="mt-2">
-            <CostEstimate network={network} gas={evidence().gas.find((g) => g.id === "controller.create")?.gas ?? null} />
+            {/* Gas is measured for the v1 factory only. */}
+            <CostEstimate network={network} gas={v === "v1" ? (evidence().gas.find((g) => g.id === "controller.create")?.gas ?? null) : null} />
           </div>
         </div>
         <Button
@@ -115,8 +153,8 @@ function CreateController() {
             setBusy(true);
             setStatus({ tone: "info", text: "Simulating, then asking your wallet…" });
             try {
-              await relay(network, { to: factory!, data: encodeFunctionData({ abi: controllerFactoryAbi, functionName: "create", args: [key!.publicKey, BigInt(delay), salt] }) });
-              actions.track({ address: pred.addr!, kind: "controller", network, keyId, label: "Controller" });
+              await relay(network, { to: factory!, data: encodeFunctionData({ abi: factoryAbi, functionName: "create", args: [key!.publicKey, BigInt(delay), salt] }) });
+              actions.track({ address: pred.addr!, kind: "controller", network, keyId, label: v === "v2" ? "Controller v2" : "Controller" });
               setStatus({
                 tone: "ok",
                 text: (
@@ -136,7 +174,7 @@ function CreateController() {
             }
           }}
         >
-          {busy ? "Deploying…" : "Deploy controller"}
+          {busy ? "Deploying…" : v === "v2" ? "Deploy controller v2" : "Deploy controller"}
         </Button>
         <div aria-live="polite">{status && <Note tone={status.tone}>{status.text}</Note>}</div>
       </div>

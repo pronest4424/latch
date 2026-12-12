@@ -45,27 +45,28 @@ export function KeyPicker({ scheme, value, onChange, label }: { scheme: Scheme; 
 export const randomSalt = () => toHex(crypto.getRandomValues(new Uint8Array(32)));
 
 export function usePrediction(network: NetworkName, read: (() => Promise<Address>) | null, deps: unknown[]) {
-  const [addr, setAddr] = useState<Address | null>(null);
-  const [err, setErr] = useState("");
-  const [exists, setExists] = useState(false);
+  // Each result remembers the inputs it was computed for. While a new prediction is in flight the old address is not
+  // returned, so a deploy button cannot track or link the address of the previous settings.
+  const key = JSON.stringify(deps, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
+  const [res, setRes] = useState<{ key: string; addr: Address | null; err: string; exists: boolean }>({ key: "", addr: null, err: "", exists: false });
   useEffect(() => {
     let live = true;
     if (!read) return;
     read()
       .then(async (a) => {
         if (!live) return;
-        setAddr(a);
-        setErr("");
+        setRes({ key, addr: a, err: "", exists: false });
         const code = await publicClient(network).getCode({ address: a });
-        if (live) setExists(!!code && code !== "0x");
+        if (live) setRes({ key, addr: a, err: "", exists: !!code && code !== "0x" });
       })
-      .catch((e: Error & { shortMessage?: string }) => live && setErr(e.shortMessage ?? e.message));
+      .catch((e: Error & { shortMessage?: string }) => live && setRes({ key, addr: null, err: e.shortMessage ?? e.message, exists: false }));
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  return read ? { addr, err, exists } : { addr: null, err: "", exists: false };
+  if (!read || res.key !== key) return { addr: null, err: "", exists: false };
+  return { addr: res.addr, err: res.err, exists: res.exists };
 }
 
 export function CostEstimate({ network, gas }: { network: NetworkName; gas: number | null }) {

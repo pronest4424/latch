@@ -116,3 +116,20 @@ export async function relay(network: NetworkName, tx: { to: Address; data: Hex; 
   if (receipt.status !== "success") throw new Error(`Transaction ${hash} reverted.`);
   return { hash, receipt };
 }
+
+/** Like relay(), for a contract creation (no `to`): dry-run, estimate, send from the wallet, wait. Returns the new address. */
+export async function deploy(network: NetworkName, data: Hex) {
+  await ensureChain(network);
+  const d = ws.active!;
+  const account = ws.account!;
+  const pc = publicClient(network);
+  await pc.call({ account, data }).catch((e: Error & { shortMessage?: string }) => {
+    throw new Error(`Simulation failed, nothing was sent: ${e.shortMessage ?? e.message}`);
+  });
+  const gas = await pc.estimateGas({ account, data });
+  const wc = createWalletClient({ account, chain: CHAINS[network], transport: custom(d.provider) });
+  const hash = await wc.sendTransaction({ data, gas: (gas * BigInt(12)) / BigInt(10) });
+  const receipt = await pc.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success" || !receipt.contractAddress) throw new Error(`Deployment ${hash} failed.`);
+  return { hash, address: receipt.contractAddress };
+}

@@ -12,5 +12,14 @@ for (const n of names) {
   const j = JSON.parse(readFileSync(join(root, "contracts/out", `${n}.sol`, `${n}.json`), "utf8"));
   out += `export const ${({ MLDSA44Verifier: "mldsa44Verifier", SLHDSASha2128sVerifier: "slhVerifier" })[n] ?? n[0].toLowerCase() + n.slice(1)}Abi = ${JSON.stringify(j.abi, null, 2)} as const;\n\n`;
 }
+// Creation bytecode for the contracts the console deploys directly from the user's wallet (one guard per Safe).
+for (const n of ["LatchSafeGuard"]) {
+  const j = JSON.parse(readFileSync(join(root, "contracts/out", `${n}.sol`, `${n}.json`), "utf8"));
+  out += `export const ${n[0].toLowerCase() + n.slice(1)}Bytecode = ${JSON.stringify(j.bytecode.object)} as const;\n\n`;
+  // Runtime code and the byte ranges of its immutables, so the inspector can recognise a genuine deployment.
+  const ranges = Object.values(j.deployedBytecode.immutableReferences ?? {}).flat().sort((a, b) => a.start - b.start);
+  out += `export const ${n[0].toLowerCase() + n.slice(1)}Runtime = ${JSON.stringify(j.deployedBytecode.object)} as const;\n\n`;
+  out += `export const ${n[0].toLowerCase() + n.slice(1)}Immutables = ${JSON.stringify(ranges)} as const;\n\n`;
+}
 writeFileSync(join(root, "src/contracts/abis.ts"), out);
 console.log(`wrote src/contracts/abis.ts (${names.length} ABIs)`);

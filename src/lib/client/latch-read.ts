@@ -1,6 +1,7 @@
 "use client";
 // Reads of Latch accounts and controllers from the browser (public RPC). No keys involved.
 import { keccak256, parseEventLogs, stringToBytes, type Address, type Hex, type Log } from "viem";
+import { latchControllerV2Abi } from "@/contracts/abis";
 import { accountAbi, controllerAbi, hybridAbi } from "../latch/abi";
 import type { NetworkName } from "../latch/chains";
 import { publicClient } from "./wallet";
@@ -83,6 +84,21 @@ export async function readController(network: NetworkName, address: Address): Pr
   return { nonce, delay: Number(delay), keyHash, balance, grace: Number(grace) };
 }
 
+/** Break-glass state of a LatchControllerV2, or null for a v1 controller (which has no coldKeyHash()). */
+export type ControllerV2State = { coldKeyHash: Hex; coldKeyOn: boolean; breakGlassNonce: bigint };
+
+export async function readControllerV2(network: NetworkName, address: Address): Promise<ControllerV2State | null> {
+  const pc = publicClient(network);
+  let coldKeyHash: Hex;
+  try {
+    coldKeyHash = (await pc.readContract({ address, abi: latchControllerV2Abi, functionName: "coldKeyHash" })) as Hex;
+  } catch {
+    return null;
+  }
+  const breakGlassNonce = (await pc.readContract({ address, abi: latchControllerV2Abi, functionName: "breakGlassNonce" })) as bigint;
+  return { coldKeyHash, coldKeyOn: BigInt(coldKeyHash) !== BigInt(0), breakGlassNonce };
+}
+
 /** Scans logs backwards in chunks (public RPCs cap the range), newest first. */
 export async function scanLogs(network: NetworkName, address: Address, opts: { fromBlock?: bigint; maxBlocks?: bigint; chunk?: bigint } = {}) {
   const pc = publicClient(network);
@@ -113,7 +129,8 @@ export type ActivityRow = { block: bigint; tx: Hex; event: string; args: Record<
 
 export async function readActivity(network: NetworkName, address: Address, kind: LatchKind, fromBlock?: bigint): Promise<ActivityRow[]> {
   const logs = await scanLogs(network, address, { fromBlock });
-  const abi = kind === "controller" ? controllerAbi : kind === "hybrid" ? hybridAbi : accountAbi;
+  // The v2 controller ABI holds every v1 event plus ColdKeySet and BreakGlassPauseExecuted.
+  const abi = kind === "controller" ? latchControllerV2Abi : kind === "hybrid" ? hybridAbi : accountAbi;
   return parseEventLogs({ abi, logs, strict: false }).map((l) => ({
     block: l.blockNumber!,
     tx: l.transactionHash!,

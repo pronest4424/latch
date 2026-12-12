@@ -5,6 +5,7 @@ import {
   createPublicClient,
   fallback,
   getAddress,
+  hexToBytes,
   http,
   isAddress,
   keccak256,
@@ -15,6 +16,26 @@ import {
   type PublicClient,
 } from "viem";
 import { CHAINS, rpcUrls, type NetworkName } from "../latch/chains";
+import { deployments } from "../deployments";
+import { latchSafeGuardImmutables, latchSafeGuardRuntime } from "@/contracts/abis";
+
+/** The implementation an ERC-1167 minimal proxy delegates to, or null when the code is not one. */
+function minimalProxyTarget(code: Hex | undefined): Address | null {
+  const m = /^0x363d3d373d3d3d363d73([0-9a-f]{40})5af43d82803e903d91602b57fd5bf3$/i.exec(code ?? "");
+  return m ? getAddress(`0x${m[1]}`) : null;
+}
+
+/** Whether `code` is LatchSafeGuard's compiled runtime code, ignoring only its immutables (verifier and Safe). */
+function isLatchSafeGuardCode(code: Hex | undefined): boolean {
+  if (!code) return false;
+  const got = hexToBytes(code);
+  const want = hexToBytes(latchSafeGuardRuntime);
+  if (got.length !== want.length) return false;
+  const skip = new Uint8Array(want.length);
+  for (const r of latchSafeGuardImmutables) skip.fill(1, r.start, r.start + r.length);
+  for (let i = 0; i < want.length; i++) if (!skip[i] && got[i] !== want[i]) return false;
+  return true;
+}
 
 export type NodeKind =
   | "eoa"
@@ -75,6 +96,10 @@ const SLOT_BEACON = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b3
 const KIND_ACCOUNT = keccak256(stringToBytes("latch.account.v1"));
 const KIND_HYBRID = keccak256(stringToBytes("latch.hybrid.v1"));
 const KIND_CONTROLLER = keccak256(stringToBytes("latch.controller.v1"));
+const KIND_SAFE_GUARD = keccak256(stringToBytes("latch.safe.guard.v1"));
+/** Safe v1.3+ keeps its transaction guard here: keccak256("guard_manager.guard.address"). */
+const SLOT_SAFE_GUARD = keccak256(stringToBytes("guard_manager.guard.address"));
+const SAFE_SENTINEL = "0x0000000000000000000000000000000000000001" as Address;
 
 const DEFAULT_ADMIN_ROLE = ("0x" + "00".repeat(32)) as Hex;
 
@@ -84,6 +109,15 @@ const abi = {
   b32: (name: string) => [{ type: "function", name, stateMutability: "view", inputs: [], outputs: [{ type: "bytes32" }] }] as const,
   str: (name: string) => [{ type: "function", name, stateMutability: "view", inputs: [], outputs: [{ type: "string" }] }] as const,
   owners: [{ type: "function", name: "getOwners", stateMutability: "view", inputs: [], outputs: [{ type: "address[]" }] }] as const,
+  modules: [
+    {
+      type: "function",
+      name: "getModulesPaginated",
+      stateMutability: "view",
+      inputs: [{ type: "address" }, { type: "uint256" }],
+      outputs: [{ type: "address[]" }, { type: "address" }],
+    },
+  ] as const,
   supports: [
     { type: "function", name: "supportsInterface", stateMutability: "view", inputs: [{ type: "bytes4" }], outputs: [{ type: "bool" }] },
   ] as const,
@@ -147,6 +181,8 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
   let meta: ContractMeta | undefined = undefined;
   const edges: AuthorityEdge[] = [];
   const findings: Finding[] = [];
+  /** Safes with a Latch guard that modules can bypass. */
+  const guardBypassed: Address[] = [];
   const block = await client.getBlockNumber();
 
   const read = <T>(address: Address, a: readonly unknown[], functionName: string, args: unknown[] = []) =>
@@ -190,7 +226,26 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
       return node;
     }
 
-    const kind = await read<Hex>(address, abi.b32("latchKind"), "latchKind");
+    const claimed = await read<Hex>(address, abi.b32("latchKind"), "latchKind");
+    // latchKind() can be copied by any contract: only a proxy of an official Latch implementation counts.
+    let kind = claimed;
+    if (claimed === KIND_ACCOUNT || claimed === KIND_HYBRID || claimed === KIND_CONTROLLER) {
+      const impls = deployments()[network]?.implementations ?? {};
+      const expected =
+        claimed === KIND_ACCOUNT
+          ? [impls.LatchAccount]
+          : claimed === KIND_HYBRID
+            ? [impls.LatchHybridAccount]
+            : [impls.LatchController, impls.LatchControllerV2];
+      const target = minimalProxyTarget(code);
+      if (!target || !expected.some((e) => e && getAddress(e) === target)) {
+        kind = null;
+        node.label = "Contract that claims to be a Latch contract";
+        node.detail.push(
+          "It answers latchKind() like a Latch contract, but its code is not a proxy of an official Latch implementation on this network, so it is not treated as post-quantum.",
+        );
+      }
+    }
     if (kind === KIND_ACCOUNT || kind === KIND_HYBRID || kind === KIND_CONTROLLER) {
       node.kind = kind === KIND_ACCOUNT ? "latch-account" : kind === KIND_HYBRID ? "latch-hybrid" : "latch-controller";
       node.label =
@@ -199,6 +254,16 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
       if (kind === KIND_CONTROLLER) {
         const delay = await read<bigint>(address, abi.u256("delay"), "delay");
         if (delay != null) node.detail.push(`Every change waits ${formatDelay(Number(delay))} in public before it can run.`);
+        // LatchControllerV2 keeps the v1 latchKind; only v2 answers coldKeyHash().
+        const cold = await read<Hex>(address, abi.b32("coldKeyHash"), "coldKeyHash");
+        if (cold != null) {
+          node.label = "Latch controller v2 (timelocked, ML-DSA-44, break-glass pause)";
+          node.detail.push(
+            BigInt(cold) === BigInt(0)
+              ? "Break-glass pause is off: no cold key is set."
+              : `Break-glass pause is on: a second ML-DSA-44 key (the cold key ${cold.slice(0, 10)}…) can call pause() on a contract this controller may pause, without the delay. It can only pause: not unpause, upgrade or move funds.`,
+          );
+        }
       }
       node.detail.push("Only a post-quantum signature moves this; the wallet that sends the transaction only pays gas.");
       return node;
@@ -211,6 +276,27 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
       node.kind = "safe";
       node.label = `Safe multisig (${threshold} of ${safeOwners.length})`;
       node.exposure = "inherits";
+      const guard = await latchGuardOf(address);
+      if (guard) {
+        const mods = await read<readonly [readonly Address[], Address]>(address, abi.modules, "getModulesPaginated", [SAFE_SENTINEL, BigInt(10)]);
+        if (mods && mods[0].length === 0) {
+          // Every transaction needs the owners and the guard's ML-DSA co-signature: the ECDSA owners alone hold no power,
+          // so they are listed here instead of as ECDSA paths in the graph.
+          node.label = `Safe multisig (${threshold} of ${safeOwners.length}) with a Latch guard`;
+          node.exposure = "pq";
+          node.detail.push(
+            `Needs ${threshold} of ${safeOwners.length} owner signatures and an ML-DSA-44 co-signature from its Latch guard ${guard.address} (key ${guard.keyHash.slice(0, 10)}…). The owners' ECDSA keys alone cannot move anything, so they are not counted as a path to power.`,
+            `Owners: ${safeOwners.map((o) => short(getAddress(o))).join(", ")}. No modules are enabled.`,
+          );
+          return node;
+        }
+        node.detail.push(
+          mods
+            ? `Has a Latch guard (${guard.address}), but ${mods[0].length} module${mods[0].length === 1 ? " is" : "s are"} enabled and modules bypass the guard, so the owners' keys still count.`
+            : `Has a Latch guard (${guard.address}), but its modules could not be read, so the owners' keys still count.`,
+        );
+        guardBypassed.push(address);
+      }
       node.detail.push(`Needs ${threshold} of ${safeOwners.length} owner signatures. Each owner signs with its own key.`);
       if (depth < 4) {
         for (const o of safeOwners.slice(0, 12)) {
@@ -237,6 +323,24 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
     const name = await read<string>(address, abi.str("name"), "name");
     if (name) node.label = `${name}`;
     return node;
+  }
+
+  /** The Safe's guard, when it is a genuine LatchSafeGuard bound to this Safe and using the official verifier. */
+  async function latchGuardOf(safe: Address): Promise<{ address: Address; keyHash: Hex } | null> {
+    const slot = slotToAddress(await client.getStorageAt({ address: safe, slot: SLOT_SAFE_GUARD }).catch(() => undefined));
+    if (!slot) return null;
+    const [kind, bound, keyHash, verifier, guardCode] = await Promise.all([
+      read<Hex>(slot, abi.b32("latchKind"), "latchKind"),
+      read<Address>(slot, abi.addr("safe"), "safe"),
+      read<Hex>(slot, abi.b32("keyHash"), "keyHash"),
+      read<Address>(slot, abi.addr("mldsaVerifier"), "mldsaVerifier"),
+      client.getCode({ address: slot }).catch(() => undefined),
+    ]);
+    if (kind !== KIND_SAFE_GUARD || !bound || getAddress(bound) !== safe || !keyHash) return null;
+    // Same compiled code (so it really checks the co-signature) and the network's own ML-DSA-44 verifier.
+    const official = deployments()[network]?.contracts.MLDSA44Verifier?.address;
+    if (!isLatchSafeGuardCode(guardCode) || !verifier || !official || getAddress(verifier) !== getAddress(official)) return null;
+    return { address: slot, keyHash };
   }
 
   async function collectRoleMembers(contract: Address, role: Hex, power: string, depth: number) {
@@ -382,11 +486,25 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
         text: "Safe until it sends its first transaction, which publishes the public key. Move its power before it ever signs.",
       });
     }
-    if (list.some((n) => n.kind === "safe")) {
+    if (list.some((n) => n.kind === "safe" && n.exposure !== "pq")) {
       findings.push({
         level: "info",
         title: "Multisig does not change the maths",
         text: "A Safe raises the number of keys an attacker needs, but every owner key is still ECDSA.",
+      });
+    }
+    for (const n of list.filter((x) => x.kind === "safe" && x.exposure === "pq")) {
+      findings.push({
+        level: "info",
+        title: `Safe guarded by a post-quantum co-signature: ${short(n.address)}`,
+        text: "Every transaction of this Safe needs an ML-DSA-44 co-signature from its Latch guard, so its ECDSA owners cannot act alone. Losing the guard's key freezes the Safe.",
+      });
+    }
+    for (const a of guardBypassed) {
+      findings.push({
+        level: "medium",
+        title: `Latch guard bypassed by modules: ${short(a)}`,
+        text: "This Safe has a Latch guard, but modules execute without it on Safe v1.3 / v1.4. Its owners' ECDSA keys are still counted. Remove the modules you do not need.",
       });
     }
     if (pq.length && !ecdsaRoots.length) {

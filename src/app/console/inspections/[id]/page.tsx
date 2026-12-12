@@ -43,7 +43,8 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
   const pq = r.nodes.filter((n) => n.exposure === "pq");
   const when = new Date(r.checkedAt);
   // Ownership can be handed over only by a contract that is not already a Latch contract.
-  const migratable = target ? target.kind !== "eoa" && !target.kind.startsWith("latch-") : true;
+  // A Safe behind a Latch guard already needs a post-quantum co-signature.
+  const migratable = target ? target.kind !== "eoa" && !target.kind.startsWith("latch-") && target.exposure !== "pq" : true;
   const controllerInGraph = r.nodes.find((n) => n.kind === "latch-controller")?.address;
 
   return (
@@ -128,7 +129,11 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
 
       <Panel title="Authority graph" note="Authority flows right, into the target" className="mt-6">
         {r.edges.length === 0 && r.nodes.length <= 1 ? (
-          <p className="text-paper-dim">No owner, admin, role holder or Safe owner could be read for this address.</p>
+          <p className="text-paper-dim">
+            {target?.kind === "safe" && target.exposure === "pq"
+              ? "The Safe's owners are not drawn as paths to power: with its Latch guard they cannot act alone. They are listed in its details below."
+              : "No owner, admin, role holder or Safe owner could be read for this address."}
+          </p>
         ) : (
           <AuthorityGraph r={r} />
         )}

@@ -16,6 +16,7 @@ const ROUTES: [string, number][] = [
   ["/console/keys", 0.6],
   ["/console/accounts", 0.7],
   ["/console/controllers", 0.7],
+  ["/console/safe-guard", 0.5],
   ["/console/portfolio", 0.4],
   ["/console/signing-lab", 0.6],
   ["/console/tools", 0.5],
