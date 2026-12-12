@@ -13,14 +13,27 @@ const chainId = Number(flag("from") ?? (network === "testnet" ? 46630 : 4663));
 const src = JSON.parse(readFileSync(join(root, "contracts/deployments", `${chainId}.json`), "utf8"));
 const names = ["MLDSA44Verifier", "SLHDSASha2128sVerifier", "LatchAccountFactory", "LatchHybridFactory", "LatchControllerFactory"];
 
+// v2 additions (script/DeployV2.s.sol → deployments/<chainid>-v2.json), if deployed on this chain.
+const v2File = join(root, "contracts/deployments", `${chainId}-v2.json`);
+const v2 = existsSync(v2File) ? JSON.parse(readFileSync(v2File, "utf8")) : undefined;
+if (v2) {
+  if (v2.MLDSA44Verifier?.toLowerCase() !== src.MLDSA44Verifier?.toLowerCase()) throw new Error("v2 deployment uses a different verifier");
+  for (const n of ["LatchControllerV2Factory", "LatchBatchVerifier"]) {
+    src[n] = v2[n];
+    names.push(n);
+  }
+  src.LatchControllerV2Implementation = v2.LatchControllerV2Implementation;
+}
+
 // Optional: tx hashes and blocks from the forge broadcast file.
-const runFile = join(root, "contracts/broadcast/Deploy.s.sol", String(chainId), "run-latest.json");
 const txs = {};
 let deployer;
-if (existsSync(runFile)) {
+for (const script of ["Deploy.s.sol", "DeployV2.s.sol"]) {
+  const runFile = join(root, "contracts/broadcast", script, String(chainId), "run-latest.json");
+  if (!existsSync(runFile)) continue;
   const run = JSON.parse(readFileSync(runFile, "utf8"));
   for (const t of run.transactions ?? []) if (t.contractName && t.contractAddress) txs[t.contractAddress.toLowerCase()] = { tx: t.hash };
-  deployer = run.transactions?.[0]?.transaction?.from;
+  if (script === "Deploy.s.sol") deployer = run.transactions?.[0]?.transaction?.from;
   for (const r of run.receipts ?? []) {
     const k = r.contractAddress?.toLowerCase();
     if (k && txs[k]) {
@@ -47,12 +60,17 @@ async function blockTime(block) {
     return null;
   }
 }
-const firstBlock = Math.min(...Object.values(txs).map((t) => t.block ?? Infinity));
+const v1Blocks = ["MLDSA44Verifier", "SLHDSASha2128sVerifier", "LatchAccountFactory", "LatchHybridFactory", "LatchControllerFactory"]
+  .map((n) => txs[src[n]?.toLowerCase()]?.block ?? Infinity);
+const firstBlock = Math.min(...v1Blocks);
 const minedAt = Number.isFinite(firstBlock) ? await blockTime(firstBlock) : null;
 
 // End-to-end run written by scripts/e2e-chain.ts, if one exists for this chain.
 const e2eFile = join(root, "contracts/deployments", `e2e-${chainId}.json`);
 const e2e = existsSync(e2eFile) ? JSON.parse(readFileSync(e2eFile, "utf8")) : undefined;
+// End-to-end run of the v2 contracts (contracts/script/E2EV2.s.sol), if one exists for this chain.
+const e2eV2File = join(root, "contracts/deployments", `e2e-v2-${chainId}.json`);
+const e2eV2 = existsSync(e2eV2File) ? JSON.parse(readFileSync(e2eV2File, "utf8")) : undefined;
 
 // Source verification on Sourcify (https://sourcify.dev), checked for every contract and implementation.
 async function sourcify(address) {
@@ -70,6 +88,8 @@ const allAddresses = [
   src.LatchAccountImplementation,
   src.LatchHybridImplementation,
   src.LatchControllerImplementation,
+  src.LatchControllerV2Implementation,
+  ...(e2eV2?.contracts ? Object.values(e2eV2.contracts) : []),
 ].filter(Boolean);
 const verified = Object.fromEntries(
   (await Promise.all(allAddresses.map(async (a) => [a.toLowerCase(), await sourcify(a)]))).filter(([, v]) => v),
@@ -85,10 +105,12 @@ out[network] = {
     LatchAccount: src.LatchAccountImplementation,
     LatchHybridAccount: src.LatchHybridImplementation,
     LatchController: src.LatchControllerImplementation,
+    ...(src.LatchControllerV2Implementation ? { LatchControllerV2: src.LatchControllerV2Implementation } : {}),
   },
   ...(flag("demo") ? { demo: JSON.parse(flag("demo")) } : e2e?.demo ? { demo: e2e.demo } : out[network]?.demo ? { demo: out[network].demo } : {}),
   ...(Object.keys(verified).length ? { verified } : {}),
   ...(e2e ? { e2e } : {}),
+  ...(e2eV2 ? { e2eV2 } : {}),
 };
 writeFileSync(join(root, "src/contracts/deployments.json"), JSON.stringify(out, null, 2) + "\n");
 console.log(`src/contracts/deployments.json: ${network} ← chain ${chainId}`);

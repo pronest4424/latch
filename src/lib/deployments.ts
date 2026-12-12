@@ -11,7 +11,9 @@ export type Deployment = {
       | "SLHDSASha2128sVerifier"
       | "LatchAccountFactory"
       | "LatchHybridFactory"
-      | "LatchControllerFactory",
+      | "LatchControllerFactory"
+      | "LatchControllerV2Factory"
+      | "LatchBatchVerifier",
       { address: Address; tx?: string; block?: number; gasUsed?: number; feeWei?: string }
     >
   >;
@@ -22,6 +24,19 @@ export type Deployment = {
   verified?: Record<string, { match: string; verifiedAt: string }>;
   /** Written by scripts/e2e-chain.ts on a live chain. */
   e2e?: E2ERun;
+  /** Written by contracts/script/E2EV2.s.sol + scripts/e2e-v2.mjs on a live chain (break-glass pause, Safe guard). */
+  e2eV2?: E2EV2Run;
+};
+
+export type E2EV2Run = {
+  chainId: number;
+  ranAt: string;
+  relayer: Address;
+  /** Contracts the run created: controller, pausable target, Safe, guard. */
+  contracts: Record<string, Address>;
+  transactions: { label: string; hash: string; block: number; gasUsed: number; feeWei: string }[];
+  checks: { label: string; result: string }[];
+  totals: { gas: number; feeWei: string };
 };
 
 export type E2ERun = {

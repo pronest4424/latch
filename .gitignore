@@ -56,3 +56,6 @@ contracts/broadcast/*/31337/
 public/docs-search-index.json
 
 .vercel
+
+# forge simulations (dry runs) are not records
+contracts/broadcast/**/dry-run/

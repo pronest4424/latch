@@ -1,0 +1,117 @@
+{
+  "chainId": 46630,
+  "ranAt": "2026-12-12T18:18:05.000Z",
+  "relayer": "0xB41635EA928C1E1CEcA4541a6452C716c02DE5fa",
+  "contracts": {
+    "controller": "0x7F3555157489237c6DDe732D0bB85413ca869865",
+    "pausable": "0x03B2103De26D8eE99f94D088532387D0A136c2eB",
+    "safe": "0xeCf0d36833D10c4D9fFB313733028e6ac0456509",
+    "guard": "0x1b2EB8F4Ed5850ACd4C7940892D7C0231853817e"
+  },
+  "transactions": [
+    {
+      "label": "deploy demo pausable target (pauser = controller)",
+      "hash": "0x16ac3e35745747667ba9ed294a1f595bff16bc24bfe1b19969975d44959ecb7a",
+      "block": 164287134,
+      "gasUsed": 142594,
+      "feeWei": "1425940000000"
+    },
+    {
+      "label": "create LatchControllerV2 (1 h delay)",
+      "hash": "0xbf9a2a46a6d2de24e12e73c45d1e52506cf52587e413e6a2a9be1e45e5b3dc4b",
+      "block": 164287163,
+      "gasUsed": 10910552,
+      "feeWei": "109105520000000"
+    },
+    {
+      "label": "create Safe v1.4.1 (one owner)",
+      "hash": "0xc74f5c7384670624295eb8e4d7b10e44acf935dbfa402cfa347d60f75dc0759f",
+      "block": 164287177,
+      "gasUsed": 236836,
+      "feeWei": "2368360000000"
+    },
+    {
+      "label": "fund the Safe",
+      "hash": "0x0d699a3c7dc3a1e92adf8ff76720008b28767ebce25ac2a72c1a3488361fc5fa",
+      "block": 164287196,
+      "gasUsed": 27329,
+      "feeWei": "273290000000"
+    },
+    {
+      "label": "deploy LatchSafeGuard for the Safe",
+      "hash": "0xc0f31c4f80745caa5500c58a85cd12f9c0402c43c989f53340e5859bb6427963",
+      "block": 164287216,
+      "gasUsed": 11639362,
+      "feeWei": "116393620000000"
+    },
+    {
+      "label": "Safe: setGuard (nonce 0)",
+      "hash": "0x0ae107fd6f8775f41db4ac6b26c1d03dbbad5c0afc6e31f4cb3aa8bee6a6bd59",
+      "block": 164287242,
+      "gasUsed": 88612,
+      "feeWei": "886120000000"
+    },
+    {
+      "label": "queue setColdKey (hot ML-DSA-44 key)",
+      "hash": "0x857063a2e56162910df6cae5b7374dee662cc58863159fa12741ce690ae32665",
+      "block": 164287592,
+      "gasUsed": 2632695,
+      "feeWei": "26326950000000"
+    },
+    {
+      "label": "Safe transfer with owner + ML-DSA-44 co-signature (nonce 1)",
+      "hash": "0xb02cdaac174580f399974788e891606295f2642eec487eee05357528f17610e0",
+      "block": 164287603,
+      "gasUsed": 2630200,
+      "feeWei": "26302000000000"
+    },
+    {
+      "label": "execute setColdKey after the delay",
+      "hash": "0xe74c528759fe6312aa02c371fe9f6f0edfdd7b4d9c71c409041427cffb9aeafa",
+      "block": 164305554,
+      "gasUsed": 10832902,
+      "feeWei": "108329020000000"
+    },
+    {
+      "label": "break-glass pause (cold ML-DSA-44 key, no timelock)",
+      "hash": "0xc79faf1db4c6877d3f7ccc648419c67b9a39a65337ce52173c075f3de17ad578",
+      "block": 164305570,
+      "gasUsed": 2597231,
+      "feeWei": "25972310000000"
+    }
+  ],
+  "checks": [
+    {
+      "label": "demo target paused",
+      "result": "true"
+    },
+    {
+      "label": "cold key hash = keccak256(cold public key)",
+      "result": "true"
+    },
+    {
+      "label": "break-glass nonce",
+      "result": "1"
+    },
+    {
+      "label": "controller main nonce (queue only)",
+      "result": "1"
+    },
+    {
+      "label": "Safe guard slot = LatchSafeGuard",
+      "result": "true"
+    },
+    {
+      "label": "co-signature digest marked used",
+      "result": "true"
+    },
+    {
+      "label": "Safe nonce",
+      "result": "2"
+    }
+  ],
+  "totals": {
+    "gas": 41738313,
+    "feeWei": "417383130000000"
+  }
+}
