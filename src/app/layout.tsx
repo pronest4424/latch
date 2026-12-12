@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   description:
     "Move admin and treasury keys on Robinhood Chain from ECDSA to NIST post-quantum signatures (ML-DSA, SLH-DSA): smart accounts, hybrid accounts, timelocked admin controllers and an authority inspector.",
   openGraph: { type: "website", siteName: BRAND.name },
+  // Ownership proof for HEY Research Lab (heyresearch.xyz); also served as /.well-known/hey-research.txt.
+  other: { "hey-research-verification": "_j1obxGveZAUS4pF3rgJZKQOmR2TOPgQ" },
 };
 
 export const viewport: Viewport = { themeColor: "#143a7b" };
