@@ -86,6 +86,23 @@ export function SiteFooter() {
             {BRAND.tagline} Open source, not audited, and not affiliated with Robinhood. Nothing here is &ldquo;quantum-proof&rdquo;: it uses
             the NIST standards that are believed to resist known quantum attacks.
           </p>
+          <a
+            href="https://heyresearch.xyz/project/latch?utm_source=badge&utm_medium=html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-block"
+          >
+            {/* HEY Research Lab's own badge (its status, in its words); a plain img because it is an external SVG. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://heyresearch.xyz/api/badge/latch?theme=dark"
+              alt="LATCH on HEY Research Lab"
+              width={440}
+              height={120}
+              loading="lazy"
+              className="h-auto w-full max-w-[360px]"
+            />
+          </a>
         </div>
         <FooterCol
           title="Use"

@@ -25,6 +25,8 @@
   <img alt="Source verified on Sourcify" src="https://img.shields.io/badge/Sourcify-verified-143a7b">
 </p>
 
+[![LATCH on HEY Research Lab](https://heyresearch.xyz/api/badge/latch)](https://heyresearch.xyz/project/latch?utm_source=badge&utm_medium=readme)
+
 > [!WARNING]
 > **Not audited.** The verifiers are new, hand-written cryptographic code. Do not put significant value behind them
 > until they have had an independent review. Latch is not affiliated with Robinhood, and nothing here is
