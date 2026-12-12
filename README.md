@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://mdas-psi.vercel.app">Website</a> ·
-  <a href="https://mdas-psi.vercel.app/docs">Docs</a> ·
-  <a href="https://mdas-psi.vercel.app/console/evidence">Live evidence</a> ·
-  <a href="https://mdas-psi.vercel.app/status">Status</a> ·
+  <a href="https://www.latchlabs.tech">Website</a> ·
+  <a href="https://www.latchlabs.tech/docs">Docs</a> ·
+  <a href="https://www.latchlabs.tech/console/evidence">Live evidence</a> ·
+  <a href="https://www.latchlabs.tech/status">Status</a> ·
   <a href="https://x.com/Latchquant">X</a>
 </p>
 
@@ -95,7 +95,7 @@ Both networks were deployed on 2026-12-10. No contract has an owner, so the depl
 contracts (five per network, plus the three implementations each set of factories created) are verified on
 [Sourcify](https://sourcify.dev) with creation and runtime bytecode matching. It is a `match`, not an `exact_match`,
 because the build drops the CBOR metadata hash. Live bytecode and signature checks run on the
-[evidence page](https://mdas-psi.vercel.app/console/evidence).
+[evidence page](https://www.latchlabs.tech/console/evidence).
 
 ### Robinhood Chain mainnet (chain id 4663)
 
@@ -130,7 +130,7 @@ Start on testnet. Test ETH comes from the [Robinhood Chain faucet](https://fauce
 ## Measured cost
 
 Execution gas from `forge test`, excluding the 21k base cost and calldata. The full table is on the
-[evidence page](https://mdas-psi.vercel.app/console/evidence).
+[evidence page](https://www.latchlabs.tech/console/evidence).
 
 | Operation | Gas |
 |---|---:|
