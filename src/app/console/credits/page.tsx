@@ -9,7 +9,7 @@ export default function CreditsPage() {
     <>
       <PageTitle
         title="Credits"
-        lede="Bulk reports and daily monitors run on our servers. This page is where they live, and where paid credits would switch on if a token ever existed."
+        lede="Bulk reports and daily monitors run on our servers. This page is where they live, and where paid credits switch on once the operator sets a treasury."
       />
       <CreditsPanel />
     </>

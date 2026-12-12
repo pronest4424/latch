@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { createWalletClient, custom, encodeFunctionData, formatUnits, isHex, parseAbi, type Address, type Hex } from "viem";
-import { createSiweMessage } from "viem/siwe";
+import { encodeFunctionData, formatUnits, isHex, parseAbi, type Address, type Hex } from "viem";
 import { Button, Field, Input, Mark, Note, Panel, Textarea } from "@/components/ui";
-import { WalletButton } from "@/components/wallet-button";
 import { explorer } from "@/lib/latch/chains";
 import { relay, useWallet } from "@/lib/client/wallet";
+import { api, WalletSignInPanel } from "./wallet-session";
 
 type Monitor = { id: string; network: string; address: string; score: number | null; summary: string | null; lastCheckedAt: string | null; alert: string | null; createdAt: string };
 type State = {
@@ -30,18 +29,9 @@ const n = (v: string | number) => Number(v).toLocaleString("en-US");
 const when = (iso: string | null) => (iso ? new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "not yet");
 const erc20 = parseAbi(["function transfer(address to, uint256 amount) returns (bool)"]);
 
-async function api<T>(path: string, init?: RequestInit): Promise<{ status: number; body: T & { error?: string } }> {
-  const r = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
-  const body = (await r.json().catch(() => ({}))) as T & { error?: string };
-  return { status: r.status, body };
-}
-
 export function CreditsPanel() {
-  const w = useWallet();
   const [state, setState] = useState<State | null>(null);
   const [loadErr, setLoadErr] = useState("");
-  const [msg, setMsg] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -58,47 +48,8 @@ export function CreditsPanel() {
     return () => clearTimeout(t);
   }, [refresh]);
 
-  async function signIn() {
-    if (!w.active || !w.account) return;
-    setBusy("signin");
-    setMsg(null);
-    try {
-      const nonce = await api<{ nonce: string }>("/api/credits/auth/nonce");
-      if (nonce.status !== 200) throw new Error(nonce.body.error ?? "Could not start sign-in.");
-      const chainId = w.chainId === 46630 ? 46630 : 4663;
-      const message = createSiweMessage({
-        address: w.account,
-        chainId,
-        domain: window.location.host,
-        uri: window.location.origin,
-        version: "1",
-        nonce: nonce.body.nonce,
-        issuedAt: new Date(),
-        expirationTime: new Date(Date.now() + 10 * 60_000),
-        statement: "Sign in to Latch credits. This only proves you control this wallet. It cannot move funds or authorise Latch operations.",
-      });
-      const wc = createWalletClient({ account: w.account, transport: custom(w.active.provider) });
-      const signature = await wc.signMessage({ account: w.account, message });
-      const r = await api<{ wallet: Address }>("/api/credits/auth/verify", { method: "POST", body: JSON.stringify({ message, signature }) });
-      if (r.status !== 200) throw new Error(r.body.error ?? "Sign-in failed.");
-      setMsg({ tone: "ok", text: "Signed in." });
-      await refresh();
-    } catch (e) {
-      setMsg({ tone: "error", text: (e as Error & { shortMessage?: string }).shortMessage ?? (e as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function signOut() {
-    await api("/api/credits/auth/logout", { method: "POST" });
-    await refresh();
-  }
-
   if (loadErr) return <Note tone="error">Could not load the credits status: {loadErr}</Note>;
   if (!state) return <p className="text-paper-dim">Loading…</p>;
-
-  const mismatch = state.session && w.account && state.session.wallet.toLowerCase() !== w.account.toLowerCase();
 
   return (
     <div className="space-y-6">
@@ -118,38 +69,7 @@ export function CreditsPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Wallet sign-in" note="EIP-4361 message, no transaction, no gas">
-          {state.session ? (
-            <div className="space-y-3">
-              <p className="text-sm">
-                Signed in as <span className="hex">{state.session.wallet}</span>
-              </p>
-              {mismatch && <Note tone="warn">Your wallet now shows another account. Sign out and sign in again to use it.</Note>}
-              <Button variant="line" size="sm" onClick={signOut}>
-                Sign out
-              </Button>
-            </div>
-          ) : !w.account ? (
-            <div className="space-y-3">
-              <p className="text-sm text-paper-dim">Connect a browser wallet, then sign a short message to prove you control it. {state.free ? "Monitors need this; bulk reports do not." : ""}</p>
-              <WalletButton />
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-paper-dim">
-                Sign a message with <span className="hex">{w.account}</span>. It cannot move funds.
-              </p>
-              <Button onClick={signIn} disabled={busy === "signin"}>
-                {busy === "signin" ? "Waiting for the wallet…" : "Sign in with this wallet"}
-              </Button>
-            </div>
-          )}
-          {msg && (
-            <div className="mt-3" aria-live="polite">
-              <Note tone={msg.tone}>{msg.text}</Note>
-            </div>
-          )}
-        </Panel>
+        <WalletSignInPanel session={state.session} onChange={refresh} hint={state.free ? "Monitors need this; bulk reports do not." : ""} />
 
         {state.enabled ? (
           <BuyCredits state={state} onDone={refresh} />
@@ -300,6 +220,7 @@ function BuyCredits({ state, onDone }: { state: State; onDone: () => Promise<voi
             {busy === "quote" ? "Quoting…" : "Get a quote"}
           </Button>
         </div>
+        <HolderRate wallet={state.session.wallet} />
         {quote && (
           <div className="border border-line-strong p-3 text-sm" aria-live="polite">
             <p>
@@ -357,6 +278,42 @@ function BuyCredits({ state, onDone }: { state: State; onDone: () => Promise<voi
         )}
       </div>
     </Panel>
+  );
+}
+
+type Tier = { symbol: string; decimals: number; balance: string; minHolding: string; qualifies: boolean; discountPercent: number; tokensPerCredit: string };
+
+/** Which rate this wallet's next quote will carry, read before asking for one. The quote reads the balance again. */
+function HolderRate({ wallet }: { wallet: Address }) {
+  const [tier, setTier] = useState<Tier | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    api<Tier>(`/api/token-tier?wallet=${wallet}`)
+      .then((r) => {
+        if (stop) return;
+        if (r.status === 200) setTier(r.body);
+        else setFailed(true);
+      })
+      .catch(() => !stop && setFailed(true));
+    return () => {
+      stop = true;
+    };
+  }, [wallet]);
+  if (failed) return <p className="text-sm text-paper-dim">Could not read your token balance; the quote will check it.</p>;
+  if (!tier) return <p className="text-sm text-paper-dim">Reading your token balance…</p>;
+  const held = n(formatUnits(BigInt(tier.balance), tier.decimals));
+  const needed = n(formatUnits(BigInt(tier.minHolding), tier.decimals));
+  return (
+    <p className="text-sm">
+      {tier.qualifies ? <Mark tone="ok">Holder rate</Mark> : <Mark tone="muted">Standard rate</Mark>}{" "}
+      <span className="text-paper-dim">
+        This wallet holds {held} {tier.symbol}
+        {tier.qualifies
+          ? `, so your quote will use ${n(tier.tokensPerCredit)} per credit (${tier.discountPercent}% off).`
+          : `; the holder rate needs ${needed}. Your quote will use ${n(tier.tokensPerCredit)} per credit.`}
+      </span>
+    </p>
   );
 }
 

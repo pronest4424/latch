@@ -26,6 +26,7 @@ const GROUPS: { name: string; items: [string, string][] }[] = [
       ["/console/accounts", "Accounts"],
       ["/console/controllers", "Controllers"],
       ["/console/portfolio", "Portfolio"],
+      ["/console/watchtower", "Watchtower"],
     ],
   },
   {

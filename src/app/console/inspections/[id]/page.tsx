@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/console-shell";
 import { AuthorityGraph } from "@/components/survey/authority-graph";
+import { BadgeEmbed } from "@/components/survey/badge-embed";
 import { FindingsList } from "@/components/survey/findings-list";
 import { HeyBuilderCard } from "@/components/survey/hey-card";
+import { MigrationPlanPanel } from "@/components/survey/migration-plan";
 import { PlanSteps, RecipeList, RiskList } from "@/components/survey/plan-view";
 import { ReportActions } from "@/components/survey/report-actions";
 import { ScoreRuler } from "@/components/survey/score-ruler";
 import { Hex, Mark, Panel } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 import { isLive } from "@/lib/deployments";
 import { CHAINS, explorer } from "@/lib/latch/chains";
 import { buildPlan, trimEth } from "@/lib/plan";
@@ -39,6 +42,9 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
   const exposed = ecdsa.filter((n) => n.exposure === "ecdsa-exposed");
   const pq = r.nodes.filter((n) => n.exposure === "pq");
   const when = new Date(r.checkedAt);
+  // Ownership can be handed over only by a contract that is not already a Latch contract.
+  const migratable = target ? target.kind !== "eoa" && !target.kind.startsWith("latch-") : true;
+  const controllerInGraph = r.nodes.find((n) => n.kind === "latch-controller")?.address;
 
   return (
     <>
@@ -175,6 +181,10 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
         <h3 className="wide mt-6 mb-3 font-semibold">Steps</h3>
         <PlanSteps plan={plan} network={r.network} />
       </Panel>
+
+      {migratable && <MigrationPlanPanel target={r.target} network={r.network} suggested={controllerInGraph} />}
+
+      <BadgeEmbed site={BRAND.domain.replace(/\/+$/, "")} address={r.target} network={r.network} className="mt-6" />
     </>
   );
 }

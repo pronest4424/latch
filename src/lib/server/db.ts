@@ -69,6 +69,66 @@ CREATE TABLE IF NOT EXISTS monitors (
   alert TEXT,
   created_at TEXT NOT NULL
 );
+-- ====================================================================
+--                         WATCHTOWER TABLES
+-- ====================================================================
+-- watchtower_subscriptions: per-user per-contract watch, with channels.
+-- watchtower_events: every observed event (dedup key = txHash:logIndex).
+-- watchtower_deliveries: outbox for webhook + telegram, with retry state.
+-- watchtower_cursor: per-network last-indexed block, so restart resumes.
+CREATE TABLE IF NOT EXISTS watchtower_subscriptions (
+  id TEXT PRIMARY KEY,
+  wallet TEXT NOT NULL,
+  network TEXT NOT NULL,
+  address TEXT NOT NULL,
+  -- channels: JSON array e.g. [{"kind":"webhook","url":"https://…","secret":"…"},{"kind":"telegram","chatId":"…"}]
+  channels TEXT NOT NULL DEFAULT '[]',
+  -- event_mask: JSON array of event names to subscribe to; empty = all supported
+  event_mask TEXT NOT NULL DEFAULT '[]',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS watchtower_sub_wallet ON watchtower_subscriptions(wallet, updated_at);
+CREATE INDEX IF NOT EXISTS watchtower_sub_addr ON watchtower_subscriptions(network, address) WHERE active = 1;
+
+CREATE TABLE IF NOT EXISTS watchtower_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  network TEXT NOT NULL,
+  address TEXT NOT NULL,
+  event_name TEXT NOT NULL,
+  block_number INTEGER NOT NULL,
+  block_hash TEXT NOT NULL,
+  tx_hash TEXT NOT NULL,
+  log_index INTEGER NOT NULL,
+  topic0 TEXT NOT NULL,
+  args_json TEXT NOT NULL,
+  observed_at TEXT NOT NULL,
+  dedup_key TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS watchtower_ev_addr ON watchtower_events(network, address, block_number DESC);
+
+CREATE TABLE IF NOT EXISTS watchtower_deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  subscription_id TEXT NOT NULL,
+  event_id INTEGER NOT NULL,
+  channel_kind TEXT NOT NULL,
+  channel_ref TEXT NOT NULL,
+  status TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at TEXT,
+  last_error TEXT,
+  delivered_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(subscription_id, event_id, channel_kind, channel_ref)
+);
+CREATE INDEX IF NOT EXISTS watchtower_del_queue ON watchtower_deliveries(status, next_attempt_at) WHERE status IN ('pending','retry');
+
+CREATE TABLE IF NOT EXISTS watchtower_cursor (
+  network TEXT PRIMARY KEY,
+  last_block INTEGER NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 export function getDb(): DatabaseSyncType {
