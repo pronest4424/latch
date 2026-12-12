@@ -38,7 +38,7 @@ password-protected file. The Latch server never signs anything and never stores 
 - Not affiliated with Robinhood. Latch runs on Robinhood Chain like any other project.
 - Not a guarantee against every future attack. The schemes are designed to resist known quantum attacks; see
   [limitations](/docs/limitations) for what that does and does not cover.
-- No token exists.
+- Not something you need a token for. The LATCH token (`0x06629946F09d1ccC242a45e15836376DD45607A0`, Robinhood Chain mainnet) only gives a holder discount on paid [credits](/docs/credits).
 
 ## Where to start
 

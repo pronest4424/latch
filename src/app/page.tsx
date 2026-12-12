@@ -302,7 +302,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "Is there a token?",
-    "No token has been launched. The console has a credits page whose holder discount only switches on if a token address is configured. Nothing on the site needs a token.",
+    "Yes: LATCH, an ERC-20 on Robinhood Chain mainnet at 0x06629946F09d1ccC242a45e15836376DD45607A0. It is the only token that is ours. Nothing on the site needs it; its one use is a holder discount on paid credits. It gives no power over any account or controller, and we make no promises about its price.",
   ],
 ];
 

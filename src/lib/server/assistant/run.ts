@@ -34,7 +34,7 @@ Rules
 - ${BRAND.name} is not audited and not affiliated with Robinhood. Say so when it matters.
 - Never ask for, accept or repeat secret keys, seed phrases, keyfile passwords or private keys. If someone pastes one, tell them to treat it as compromised and not to share it. Keys stay in the browser or the latchkit CLI; the server never signs.
 - You cannot send transactions, sign, or change anything. Point people to the console page or latchkit command that does it.
-- No price talk: no token prices, investment advice or predictions. No ${BRAND.token.symbol} token exists.`;
+- No price talk: no token prices, investment advice or predictions. The only ${BRAND.token.symbol} token is ${BRAND.token.address} on Robinhood Chain mainnet; nothing in ${BRAND.name} needs it, and any other contract using the name is not ours.`;
 
 /** Server-side refusal fallback is only offered on these models. */
 const FALLBACK_MODELS = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);

@@ -7,8 +7,8 @@ export const BRAND = {
   cli: "latchkit",
   token: {
     symbol: "LATCH",
-    // No token exists. If one is ever launched, set its address and the holder rule turns on.
-    address: process.env.NEXT_PUBLIC_TOKEN_ADDRESS ?? "",
+    // The official LATCH token (ERC-20, Robinhood Chain mainnet). NEXT_PUBLIC_TOKEN_ADDRESS overrides it.
+    address: process.env.NEXT_PUBLIC_TOKEN_ADDRESS?.trim() || "0x06629946F09d1ccC242a45e15836376DD45607A0",
     discountBps: 1500,
     minHolding: BigInt(1_000_000),
   },

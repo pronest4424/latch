@@ -4,7 +4,7 @@ description: What Latch does not do yet, what it costs, and where trust still re
 group: Security
 order: 2
 ---
-Latch is early software. It is not audited, it is not affiliated with Robinhood, and no token exists. This page lists the limits we know about so you can decide what to put behind it. The table below comes from the published evidence file; the sections after it describe limits that follow directly from the code.
+Latch is early software. It is not audited and it is not affiliated with Robinhood. This page lists the limits we know about so you can decide what to put behind it. The table below comes from the published evidence file; the sections after it describe limits that follow directly from the code.
 
 ```embed limitations
 ```

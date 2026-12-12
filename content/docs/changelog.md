@@ -32,6 +32,10 @@ Latch has no tagged release yet. Everything below is in the repository and still
 - A public, read-only MCP server over streamable HTTP for AI agents.
 - This documentation, the agents page, `llms.txt`, and a public status page with uptime probes.
 
+### Token
+
+- The LATCH token is an ERC-20 on Robinhood Chain mainnet at `0x06629946F09d1ccC242a45e15836376DD45607A0`, the only token that is ours. Nothing in Latch needs it; its one use on the site is the holder discount on paid [credits](/docs/credits), which stay off until a treasury address is configured.
+
 ## How entries are written
 
 Each release will get a section with the date it was tagged and links to the deployed addresses and evidence for that release. Security fixes will credit the reporter if they want to be named; see [disclosure](/docs/disclosure).

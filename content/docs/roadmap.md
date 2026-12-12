@@ -36,7 +36,7 @@ These are plans, not commitments. We list them so you know where the project is 
 ## What we will not do
 
 - Hold your keys, sign for you, or run a custodial service.
-- Launch a token. If that ever changes, the [credits](/docs/credits) page explains what would switch on and how.
+- Make any part of Latch require the LATCH token, or make promises about its price. Keys, accounts, controllers, the inspector, the CLI and the MCP server stay free to use without it.
 - Call anything "quantum-proof".
 
 If something on this list matters to you, or something is missing, say so through the project's repository.

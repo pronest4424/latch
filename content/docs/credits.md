@@ -1,12 +1,12 @@
 ---
 title: Credits
-description: Bulk reports and daily monitors on the credits page, free today with small limits, and how paid credits would work if a token were ever configured.
+description: Bulk reports and daily monitors on the credits page, free today with small limits, the LATCH token, and how paid credits work once they are switched on.
 group: Console
 order: 12
 ---
 The credits page at [/console/credits](/console/credits) runs two extras that cost the server real work: **bulk reports** and **daily monitors**. Credits are a line in the site's own ledger, not a token: they cannot be transferred, earn nothing and are never refunded as money.
 
-**No Latch token exists.** While none is configured, credits are off and both extras run free with small limits. Latch is not affiliated with Robinhood.
+**The LATCH token** is an ERC-20 on Robinhood Chain mainnet at [`0x06629946F09d1ccC242a45e15836376DD45607A0`](https://robinhoodchain.blockscout.com/token/0x06629946F09d1ccC242a45e15836376DD45607A0). It is the only token that is ours. Paid credits are not switched on yet (no treasury address is configured), so both extras run free with small limits. Latch is not affiliated with Robinhood.
 
 ## What you get today, for free
 
@@ -17,12 +17,12 @@ Signing in uses a standard wallet sign-in message (EIP-4361, "Sign-In with Ether
 
 ## How paid credits would work
 
-All of this stays switched off unless the site is configured with a token address (`NEXT_PUBLIC_TOKEN_ADDRESS`) and a treasury address (`CREDITS_TREASURY`). If both were ever set:
+Paid credits switch on when the site has both a token address (`NEXT_PUBLIC_TOKEN_ADDRESS`, LATCH) and a treasury address (`CREDITS_TREASURY`, not set yet). Then:
 
 | Rule | Value |
 |---|---|
-| Price | 1,000 tokens per credit |
-| Holder price | 850 tokens per credit for wallets holding at least 1,000,000 tokens |
+| Price | 1,000 LATCH per credit |
+| Holder price | 850 LATCH per credit for wallets holding at least 1,000,000 LATCH |
 | Sign-in | Wallet sign-in (EIP-4361) before any quote |
 | Quote | Valid for 30 minutes |
 | Payment | One ERC-20 transfer from the signed-in wallet to the treasury |
@@ -38,4 +38,6 @@ Credits do not change how keys work. Keys stay in your browser or the CLI, encry
 
 ## If you see a token claiming to be Latch
 
-Check the [changelog](/docs/changelog) and this page on the site you reached by typing the address yourself. If they say no token is configured, the one you found is not ours. Report it through [disclosure](/docs/disclosure).
+The only Latch token is LATCH at `0x06629946F09d1ccC242a45e15836376DD45607A0` on Robinhood Chain mainnet. Compare the address character by character with this page, on the site you reached by typing its address yourself. Any other contract using the name, on any chain, is not ours. Report it through [disclosure](/docs/disclosure).
+
+Holding LATCH gives no power over any Latch account or controller and no claim on anything: only a post-quantum signature moves an account. We make no promises about its price or value, and nothing here is investment advice.

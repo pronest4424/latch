@@ -24,7 +24,7 @@ No. Latch is an independent project that runs on Robinhood Chain. It is not affi
 
 ## Is there a token?
 
-No. No token exists, and the site does not sell one. The [credits](/docs/credits) page explains what would switch on if that ever changed.
+Yes: LATCH, an ERC-20 on Robinhood Chain mainnet at `0x06629946F09d1ccC242a45e15836376DD45607A0`. It is the only token that is ours; check the address before you trust any other. Nothing in Latch needs it, the site does not sell it, and its one use here is a holder discount on paid [credits](/docs/credits). It gives no power over any account or controller, and we make no promises about its price.
 
 ## Does the server see my keys?
 

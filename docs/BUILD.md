@@ -49,8 +49,8 @@ feature list, not a style guide). All copy is in English, plain, active voice, s
 ## Honesty rules
 - Every number is real (from chain reads, `evidence.json`, tests) or labelled "simulated"/"example".
 - Never write "quantum-proof"; say "designed to resist known quantum attacks" / "post-quantum (NIST FIPS 204/205)".
-- Not audited; not affiliated with Robinhood; no token exists (credits page switches on only if
-  `NEXT_PUBLIC_TOKEN_ADDRESS` is set).
+- Not audited; not affiliated with Robinhood. Token: LATCH `0x06629946F09d1ccC242a45e15836376DD45607A0` (Robinhood Chain mainnet), only a credits
+  holder discount; paid credits switch on only when `CREDITS_TREASURY` is also set. Never talk price.
 - Keys never leave the browser/CLI. The server never signs and never stores keys.
 
 ## Done for a page

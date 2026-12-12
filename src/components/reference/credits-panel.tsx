@@ -108,8 +108,12 @@ export function CreditsPanel() {
         </Note>
       ) : (
         <Note tone="warn">
-          <strong>No {state.token.symbol} token exists, so credits are off.</strong> Nothing here asks for payment. While that is the case, bulk reports (up to {state.limits.bulk} addresses) and up to {state.limits.monitors} daily monitors per signed-in wallet are free.
-          Anyone offering a {state.token.symbol} token is not us.
+          <strong>Paid credits are off.</strong> Nothing here asks for payment. While that is the case, bulk reports (up to {state.limits.bulk} addresses) and up to {state.limits.monitors} daily monitors per signed-in wallet are free.
+          {state.token.address ? (
+            <>
+              {" "}The only {state.token.symbol} token is <span className="hex break-all">{state.token.address}</span> on Robinhood Chain mainnet; any other contract using the name is not ours.
+            </>
+          ) : null}
         </Note>
       )}
 
@@ -376,7 +380,7 @@ function BulkReport({ state, onDone }: { state: State; onDone: () => Promise<voi
   }
 
   return (
-    <Panel title="Bulk report" note={state.free ? <Mark tone="ok">Free while no token exists</Mark> : "1 credit per address, refunded on failure"}>
+    <Panel title="Bulk report" note={state.free ? <Mark tone="ok">Free while paid credits are off</Mark> : "1 credit per address, refunded on failure"}>
       <Field label={`Robinhood Chain mainnet addresses, up to ${state.limits.bulk}, one per line`}>
         <Textarea rows={4} placeholder={"0x…\n0x…"} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>

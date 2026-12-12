@@ -1,7 +1,8 @@
 import "server-only";
 // Off-chain service credits for bulk reports and daily monitors. Credits are a ledger row, not a token: no
 // transfers, no yield, no refunds of payments. Payment is one ERC-20 transfer to the treasury, checked on-chain.
-// With no token configured (the current state) credits are off and the features run free with small limits.
+// Credits stay off until both the token (LATCH by default) and a treasury are configured; until then the features run
+// free with small limits.
 import { randomBytes } from "node:crypto";
 import { createPublicClient, decodeEventLog, getAddress, http, isAddress, parseAbi, type Address, type Hex } from "viem";
 import { BRAND } from "@/lib/brand";
@@ -31,7 +32,7 @@ export function creditsConfig(): CreditsConfig {
   const token = isAddress(t) ? getAddress(t) : null;
   const treasury = isAddress(r) ? getAddress(r) : null;
   let reason: string | null = null;
-  if (!t) reason = "No token exists, so credits are off.";
+  if (!t) reason = "No token address is configured, so credits are off.";
   else if (!token) reason = "NEXT_PUBLIC_TOKEN_ADDRESS is not a valid address, so credits are off.";
   else if (!treasury) reason = "No treasury address (CREDITS_TREASURY) is configured, so credits are off.";
   return { enabled: !reason, reason, token, treasury, symbol: BRAND.token.symbol };

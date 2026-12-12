@@ -21,7 +21,7 @@ export function GET() {
     `> ${BRAND.tagline} Latch moves the owner, upgrade and treasury keys of Robinhood Chain contracts from ECDSA to NIST post-quantum signatures (ML-DSA-44, FIPS 204; SLH-DSA-SHA2-128s, FIPS 205), verified on-chain in Solidity.`,
     "",
     "Facts an agent should keep straight:",
-    "- Not audited. Not affiliated with Robinhood. No token exists.",
+    `- Not audited. Not affiliated with Robinhood. Token: ${BRAND.token.symbol} at ${BRAND.token.address} (Robinhood Chain mainnet), the only one that is ours; nothing in Latch needs it. No price talk.`,
     '- Designed to resist known quantum attacks; never describe it as "quantum-proof".',
     "- Keys never leave the user's browser or the latchkit CLI. The server and the MCP server never hold keys, never sign and never send transactions.",
     "- Agents propose; a person (or a signing policy the user runs) holds the post-quantum key. Accounts cap native ETH per UTC day (raises wait 1 day) and guardian recovery waits 1-90 days with an owner veto. ERC-20 transfers are not capped.",

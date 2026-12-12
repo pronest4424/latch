@@ -37,6 +37,6 @@ Please include:
 
 ## What you can expect
 
-We will confirm that we received the report, work with you on the details, and credit you in the [changelog](/docs/changelog) if you want to be named. There is no bug bounty and no token, so there is nothing to pay out; we will not pretend otherwise.
+We will confirm that we received the report, work with you on the details, and credit you in the [changelog](/docs/changelog) if you want to be named. There is no bug bounty, so there is nothing to pay out; we will not pretend otherwise.
 
 Deployed contracts cannot be patched in place. A fix means new contracts and a migration, which takes time. Read the [limitations](/docs/limitations) page for the risks we already know about.

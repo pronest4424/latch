@@ -7,8 +7,11 @@ quantum computer running Shor's algorithm could recover them from public data. L
 NIST's post-quantum signatures, **ML-DSA-44 (FIPS 204)** and **SLH-DSA-SHA2-128s (FIPS 205)**, verified in full on-chain
 in Solidity.
 
-Not audited. Not affiliated with Robinhood. No token exists. Nothing here is "quantum-proof": it uses the NIST
+Not audited. Not affiliated with Robinhood. Nothing here is "quantum-proof": it uses the NIST
 standards that are believed to resist known quantum attacks.
+
+Token: LATCH, an ERC-20 on Robinhood Chain mainnet at [`0x06629946F09d1ccC242a45e15836376DD45607A0`](https://robinhoodchain.blockscout.com/token/0x06629946F09d1ccC242a45e15836376DD45607A0). It is the only token that is ours.
+Nothing in Latch needs it; its one use on the site is a holder discount on paid credits.
 
 ## What is in the box
 
@@ -23,7 +26,7 @@ standards that are believed to resist known quantum attacks.
 | **latchkit CLI + SDK** | Offline encrypted keyfiles, digests, ten-word fingerprints, sign/verify, calldata, inspect | Live |
 | **MCP server** | `/api/mcp`, streamable HTTP, 10 read-only tools for AI agents | Live |
 | **Console** | Keys, accounts, controllers, portfolio, workspaces + migration plans, signing lab, dev tools, evidence, assistant, credits | Live |
-| **Credits** | Off-chain service credits for bulk reports and monitors; 15% off for holders of ≥ 1,000,000 tokens | Off until a token address is set; bulk reports and 3 monitors are free meanwhile |
+| **Credits** | Off-chain service credits for bulk reports and monitors; 15% off for holders of ≥ 1,000,000 tokens | Token set; paid credits stay off until a treasury address (`CREDITS_TREASURY`) is set, so bulk reports and 3 monitors are free meanwhile |
 
 ## How it fits together
 
@@ -79,7 +82,7 @@ contracts deployed on the network you pick.
 | `NEXT_PUBLIC_RH_MAINNET_RPC`, `NEXT_PUBLIC_RH_TESTNET_RPC` | browser RPC override | same |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | assistant with Claude (`claude-sonnet-5-5`) | search mode |
 | `SESSION_SECRET` (32+ chars) | wallet sign-in cookie for credits | random per process |
-| `NEXT_PUBLIC_TOKEN_ADDRESS`, `CREDITS_TREASURY` | turn paid credits on | off |
+| `NEXT_PUBLIC_TOKEN_ADDRESS`, `CREDITS_TREASURY` | token (defaults to LATCH) and treasury; both set turns paid credits on | token set, treasury off |
 | `RPC_ETHEREUM`, `RPC_ARBITRUM`, `RPC_BASE`, `RPC_OPTIMISM`, `RPC_AVALANCHE` | exposure checker overrides | publicnode, then drpc |
 | `NEXT_PUBLIC_REPO_URL` | "source" and "edit this page" links | hidden |
 | `LATCH_JOBS=off` | disable the status prober and monitors | on |
