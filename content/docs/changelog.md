@@ -8,7 +8,31 @@ Each release is a tag in the [source repository](https://github.com/pronest4424/
 
 ## Unreleased
 
-Nothing yet.
+Not audited. The new contracts are tested in Foundry and not deployed yet; the v1 contracts on mainnet and testnet are unchanged.
+
+### Console and API
+
+- [Watchtower](/docs/watchtower) at `/console/watchtower`: sign in with your wallet and get a signed webhook or Telegram alert when a Latch account, controller (v1 or v2) or Safe guard you watch emits an event. Webhooks must be public `https` hosts; each alert is signed over its timestamp and body with a secret shown once. Free, up to 10 subscriptions per wallet.
+- [Migration plan](/docs/migration-plan) on every authority report for a contract: enter the new owner and get the exact handover calls (proxy admin, Ownable and Ownable2Step, AccessControl), who must send each one, and an advisory `eth_call` simulation.
+- [Authority badge](/docs/badge): `/badge/<address>.svg` shows what the latest report found (ECDSA keys in control, or post-quantum keys only) and the exposure score, with Markdown and HTML snippets on the report page.
+- The credits panel shows, before you ask for a quote, whether your wallet's LATCH balance gives the holder rate (`GET /api/token-tier`).
+- New API endpoints: `/api/watchtower/subscriptions` (GET, POST), `/api/watchtower/subscriptions/{id}` (PATCH, DELETE), `POST /api/watchtower/tick` (operator only, needs `WATCHTOWER_TICK_SECRET`), `POST /api/migration-plan`, `GET /api/token-tier`, `GET /badge/{address}.svg`.
+
+### Contracts
+
+- `LatchControllerV2`: `LatchController` plus a cold ML-DSA-44 key that can call `pause()` on a protected contract without the timelock, and nothing else (no arguments, no value, single-use signatures with their own nonce). The cold key is off by default and is set, rotated or cleared with a queued `setColdKey`; the main key is refused as a cold key. Deployed through the new `LatchControllerV2Factory`. See [LatchControllerV2](/docs/latch-controller-v2).
+- `LatchSafeGuard`: a Safe v1.3 / v1.4 transaction guard that requires an ML-DSA-44 co-signature, bound to the Safe transaction hash and the executor, on every Safe transaction. Tested against the real Safe v1.4.1 contracts on a Robinhood Chain testnet fork. See [LatchSafeGuard](/docs/latch-safe-guard).
+- `LatchBatchVerifier`: checks several ML-DSA-44 or hybrid signatures in one call and stops at the first invalid one.
+- `script/DeployV2.s.sol` deploys `LatchBatchVerifier` and `LatchControllerV2Factory` next to an existing deployment, re-using its verifiers.
+
+### latchkit and SDK
+
+- `latchkit digest break-glass` and `latchkit digest safe-guard` compute the new digests; `latchkit calldata set-cold-key`, `calldata break-glass` and `calldata safe-cosig` build what to relay. The SDK gains `breakGlassDigest`, `safeTxHash` (Safe's EIP-712 hash), `safeGuardDigest` and `safeGuardSuffix`, cross-checked against the forge fixtures and the real Safe v1.4.1.
+
+### Tests and evidence
+
+- Both verifiers now run NIST's ACVP sigVer vectors for the way Latch signs (external interface, pure mode): 15 ML-DSA-44 and 14 SLH-DSA-SHA2-128s cases, every one matching NIST's expected result. `scripts/acvp-fetch.mjs` writes the fixtures from a pinned commit of `usnistgov/ACVP-Server`.
+- 138 Foundry tests (52 new), including end-to-end runs of the break-glass pause and the Safe guard with real `@noble/post-quantum` signatures. The evidence page lists the new suites, gas rows and contract sizes; the v1 gas figures and bytecode sizes are unchanged.
 
 ## 0.1.0 (2026-12-12)
 

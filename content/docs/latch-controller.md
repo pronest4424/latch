@@ -103,6 +103,11 @@ swap the key without everyone seeing it first and waiting it out. `DelayChanged(
 
 The [Inspector](/docs/inspector) shows whether any ECDSA path to admin power remains afterwards.
 
+## Need a fast pause?
+
+A queued `pause()` waits the full delay. [`LatchControllerV2`](/docs/latch-controller-v2) adds a separate cold key
+that can pause a protected contract in one block and can do nothing else.
+
 ## Gotchas
 
 - The nonce is shared by queue and cancel. Signatures must be made in the order they will be submitted.

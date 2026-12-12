@@ -58,6 +58,14 @@ its own.
   </tr>
 </table>
 
+New since v0.1.0, tested in Foundry and not deployed yet: **LatchControllerV2**, a controller with a separate cold
+key that can `pause()` a protected contract in one block and do nothing else; **LatchSafeGuard**, a Safe guard that
+requires an ML-DSA-44 co-signature on every Safe transaction (tested against the real Safe v1.4.1 on a testnet
+fork); and **LatchBatchVerifier**, which checks several signatures in one call and stops at the first bad one. In
+the console: a **watchtower** that sends signed webhook or Telegram alerts when a watched Latch contract emits an
+event, a **migration plan** on every authority report (the exact handover calls, simulated), and an **authority
+badge** (`/badge/<address>.svg`) for a README.
+
 The console also has a chain readiness tracker (18 chains, every entry sourced), an exposure checker for six EVM
 chains, portfolio and workspaces with migration plans, a signing lab, live evidence, a docs assistant, and off-chain
 credits for bulk reports and monitors.
@@ -179,7 +187,9 @@ npx tsx cli/latchkit.ts inspect 0x<contract> --network mainnet
 [contracts/README.md](contracts/README.md).
 
 ```bash
-cd contracts && forge test                     # 86 tests, including signatures made by @noble/post-quantum
+cd contracts && forge test                     # 138 tests: @noble/post-quantum signatures, NIST ACVP vectors, v2
+LATCH_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com forge test --mc SafeGuardFork   # real Safe v1.4.1, fork
+node scripts/acvp-fetch.mjs                    # refresh the NIST ACVP fixtures (pinned commit)
 node scripts/build-evidence.mjs                # tests + gas + sizes → src/data/evidence.json
 node scripts/sync-abis.mjs                     # ABIs → src/contracts/abis.ts
 ```
@@ -192,6 +202,9 @@ forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.c
   --keystore ../.keys/<keystore> --password-file ../.keys/<keystore>.pass --broadcast
 cd .. && node scripts/sync-deployments.mjs testnet
 ```
+
+`script/DeployV2.s.sol` adds `LatchBatchVerifier` and `LatchControllerV2Factory` next to an existing deployment (it
+re-uses the verifiers from `deployments/<chainid>.json` and writes `deployments/<chainid>-v2.json`).
 
 Run the end-to-end script against a deployment (it reads the relayer key from stdin), and verify the source:
 
@@ -206,7 +219,7 @@ cd contracts && forge verify-contract <address> src/LatchAccountFactory.sol:Latc
 
 | Command | What it checks |
 |---|---|
-| `cd contracts && forge test` | verifiers against @noble/post-quantum signatures and tampering, accounts, hybrid, controller, factories |
+| `cd contracts && forge test` | verifiers against @noble/post-quantum signatures, tampering and the NIST ACVP sigVer vectors; accounts, hybrid, controller v1 and v2 (break-glass), Safe guard, batch verifier, factories |
 | `npx tsx scripts/e2e-chain.ts --rpc http://127.0.0.1:8545 --deployments contracts/deployments/31337.json --anvil` | the SDK against contracts on anvil: digest equality, ML-DSA execute, hybrid execute, controller queue and execute, refusals |
 | `node scripts/e2e-browser-locks.mjs http://localhost:3201 http://127.0.0.1:8546` | the console in a real browser: key, account, payment, limit refusal, controller queue, cancel and execute (needs `playwright-core`) |
 | `npx tsc --noEmit && npx eslint` | types and lint |
@@ -260,7 +273,9 @@ no promises about its price.
 
 ## Limitations
 
-- Not independently audited. The verifiers are tested against @noble/post-quantum, not against NIST ACVP vectors.
+- Not independently audited. The verifiers are tested against @noble/post-quantum and against NIST's ACVP sigVer
+  vectors for the mode Latch uses (15 ML-DSA-44 + 14 SLH-DSA-SHA2-128s cases); test vectors are not a CMVP validation.
+- A Safe guard freezes the Safe if its ML-DSA key is lost: removing the guard needs the co-signature too.
 - Post-quantum verification costs millions of gas; creating an account costs about 11M gas, once.
 - The daily limit counts native ETH only; ERC-20 transfers are not capped.
 - The relaying wallet is ECDSA. It cannot authorise anything, but it can refuse to relay; any wallet can relay instead.

@@ -39,7 +39,7 @@ The daily limit caps native ETH sent by `execute` per UTC day. Lowering it appli
 ## Assumptions
 
 - ML-DSA-44 (FIPS 204) and SLH-DSA-SHA2-128s (FIPS 205) are secure as standardised. A hybrid account stays safe if one of the two families breaks.
-- The on-chain verifiers match the standards byte for byte. The test suites check this against the noble library; see [evidence](/docs/evidence).
+- The on-chain verifiers match the standards byte for byte. The test suites check this against the noble library and NIST's ACVP sigVer vectors; see [evidence](/docs/evidence).
 - The chain itself is honest. Robinhood Chain's own consensus and bridge keys are outside Latch's control.
 - You read what you sign. A valid signature over a harmful batch is still valid.
 

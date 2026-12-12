@@ -17,7 +17,7 @@ The shared verifiers and factories on each network. Accounts and controllers are
 
 ## Test suites
 
-The Foundry suites under `contracts/test`, with pass and fail counts from the last recorded run. The suites check, among other things, that signatures made by `@noble/post-quantum` verify on-chain byte for byte and that tampered ones fail.
+The Foundry suites under `contracts/test`, with pass and fail counts from the last recorded run. The suites check, among other things, that signatures made by `@noble/post-quantum` verify on-chain byte for byte and that tampered ones fail, that both verifiers give NIST's expected result on the ACVP sigVer vectors (`ACVPTest`), and that the Safe guard works with the real Safe v1.4.1 contracts on a testnet fork (`SafeGuardForkTest`).
 
 ```embed tests
 ```

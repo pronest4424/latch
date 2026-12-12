@@ -30,6 +30,8 @@ Paid credits switch on when the site has both a token address (`NEXT_PUBLIC_TOKE
 | Bulk report | 1 credit per address, refunded if the report fails |
 | Monitor | 1 credit per daily check |
 
+While you are signed in, the credits panel reads your wallet's LATCH balance before you ask for a quote and says which rate the quote will use (`GET /api/token-tier`). The quote reads the balance again; the preview changes nothing.
+
 The server checks the payment on-chain: the transaction must contain token transfers from your signed-in wallet to the treasury that add up to the quoted amount, mined before the quote expired. A transaction can be credited only once.
 
 ## What credits never touch

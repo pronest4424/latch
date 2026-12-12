@@ -51,6 +51,8 @@ The data comes from HEY's public Partner Card (`/api/v1/builder`), read by Latch
 
 Each run is stored on the server with a short id so you can share it; the same address on the same network is reused for one minute instead of being read again. The JSON is at `/api/inspections/<id>`. Inspections are rate limited per IP. The same engine runs in the CLI (`latchkit inspect`) and the [MCP server](/docs/mcp).
 
+Below the steps, a report for a contract has a [migration plan](/docs/migration-plan) that encodes the handover calls for the new owner you give it, and every report has an [authority badge](/docs/badge) for a README or a website.
+
 ## Limits
 
 The inspector only sees what the contract exposes through standard getters and slots. Custom roles, hard-coded addresses and role holders that are not enumerable need a manual check. See [limitations](/docs/limitations).

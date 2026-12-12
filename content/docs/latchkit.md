@@ -160,4 +160,42 @@ latchkit calldata queue --target 0xProxyAdmin --data 0x... --salt $SALT --sig si
 # relay it; after the delay anyone can call execute(target, value, data, salt)
 ```
 
+## A break-glass pause (LatchControllerV2)
+
+Once, through the normal queue: install a cold key that you keep offline.
+
+```bash
+latchkit keygen --scheme ml-dsa-44 --out cold.latchkey.json
+DATA=$(latchkit calldata set-cold-key --pubkey cold.latchkey.json)
+SALT=$(latchkit random-salt)
+latchkit digest controller --chain 46630 --controller 0xCtl --nonce 0 --action queue \
+  --target 0xCtl --data $DATA --salt $SALT
+latchkit sign ops.latchkey.json 0xDigest --out sig.hex
+latchkit calldata queue --target 0xCtl --data $DATA --salt $SALT --sig sig.hex
+# relay it; after the delay, execute(0xCtl, 0, DATA, SALT)
+```
+
+When something is wrong: sign a pause for one target with the cold key and relay it at once.
+
+```bash
+cast call 0xCtl "breakGlassNonce()(uint256)" --rpc-url https://rpc.testnet.chain.robinhood.com   # or an explorer
+latchkit digest break-glass --chain 46630 --controller 0xCtl --nonce 0 --target 0xProtected
+latchkit sign cold.latchkey.json 0xDigest --out pause.hex
+latchkit calldata break-glass --target 0xProtected --sig pause.hex
+# send the calldata to 0xCtl from any wallet
+```
+
+## A Safe transaction with LatchSafeGuard
+
+```bash
+latchkit digest safe-guard --chain 46630 --guard 0xGuard --safe 0xSafe --safe-nonce 7 \
+  --executor 0xWhoWillExecute --to 0xRecipient --value 1000000000000000000
+latchkit sign guard.latchkey.json 0xDigest --out cosig.hex
+latchkit calldata safe-cosig --sig cosig.hex
+# append the printed hex (without its 0x) to the owners' signatures, then execTransaction from 0xWhoWillExecute
+```
+
+`--safe-tx-hash` takes the hash shown in the Safe app instead of `--to`, `--value`, `--data`, which is easier for
+transactions with gas refunds or a delegatecall. The co-signature only works for that executor.
+
 Errors print as `latchkit: <message>` and exit with code 1.

@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The public JSON endpoints behind the site: network status, inspections, system status, the docs index and the MCP endpoint.
+description: The public JSON endpoints behind the site: network status, inspections, migration plans, badges, the watchtower, system status, the docs index and the MCP endpoint.
 group: Tools
 order: 4
 ---
@@ -12,8 +12,10 @@ Base URL: the site's own origin, for example `https://<site>/api/...`.
 
 ## Conventions
 
-- Errors are JSON `{ "error": "message" }` with status 400 (bad input), 404 (not found), 429 (rate limited) or 502
-  (the chain RPC failed).
+- Errors are JSON `{ "error": "message" }` with status 400 (bad input), 401 (sign in first), 403 (a limit or a wrong
+  secret), 404 (not found), 409 (already exists), 429 (rate limited) or 502 (the chain RPC failed).
+- Routes marked *sign-in* need the wallet sign-in cookie (EIP-4361) that the credits and watchtower pages set. It names
+  an address and grants nothing on-chain. Each wallet only sees and changes its own entries.
 - Rate limits are per client IP, in fixed windows, kept in memory. A 429 carries a `retry-after` header in seconds.
 - Big integers (wei, block numbers) are strings.
 - Networks are named `mainnet` (Robinhood Chain, chain id 4663) and `testnet` (chain id 46630).
@@ -29,6 +31,14 @@ Base URL: the site's own origin, for example `https://<site>/api/...`.
 | `GET /api/inspections/{id}` | One stored report |
 | `GET /api/system-status` | Probe results behind the [status page](/status) |
 | `GET /api/mcp`, `POST /api/mcp` | The [MCP server](/docs/mcp) |
+| `POST /api/migration-plan` | The calls that hand a contract's admin powers to a new owner, with an optional simulation; see [migration plan](/docs/migration-plan) |
+| `GET /badge/{address}.svg` | The [authority badge](/docs/badge) for an address, as SVG (`?network=testnet` for testnet) |
+| `GET /api/token-tier?wallet=0x…` | That wallet's LATCH balance and whether its credit quotes would use the holder rate |
+| `GET /api/watchtower/subscriptions` | *Sign-in.* Your [watchtower](/docs/watchtower) subscriptions and the newest events sent to them |
+| `POST /api/watchtower/subscriptions` | *Sign-in.* Subscribe to a contract's events; answers the webhook signing secret once |
+| `PATCH /api/watchtower/subscriptions/{id}` | *Sign-in.* Pause or resume: `{ "active": false }` |
+| `DELETE /api/watchtower/subscriptions/{id}` | *Sign-in.* Remove a subscription and its delivery history |
+| `POST /api/watchtower/tick` | One watchtower pass, for an outside scheduler; needs the server's tick secret |
 | `GET /api/hey/builder?address=0x…` | HEY Research Lab's builder record for a Robinhood Chain mainnet contract, `{ card }`, `card` is null when HEY has none; see [inspector](/docs/inspector#builder-record-from-hey) |
 | `GET /llms.txt` | A plain-text summary for AI agents |
 | `GET /docs/search-index.json` | The docs search index |
@@ -76,6 +86,40 @@ See [Inspector](/docs/inspector) for how to read it.
 `GET /api/inspections/{id}` returns the stored report, or 404. Reports are public by id; anyone with the link can
 read them, so do not treat an id as a secret.
 
+## Migration plan
+
+```bash
+curl -X POST https://<site>/api/migration-plan \
+  -H 'content-type: application/json' \
+  -d '{"network":"mainnet","target":"0x...","newOwner":"0x...","simulate":true}'
+```
+
+- Body: `target` (the contract), `newOwner` (normally a Latch controller), `network` (`mainnet` by default) and
+  `simulate` (optional, `true` runs each handover call with `eth_call` from its sender).
+- Limit: 30 requests per 10 minutes per IP.
+- Answers `{ plan, simulation }`; the fields are described in [migration plan](/docs/migration-plan#api). Read-only:
+  the calldata is for the current holders to send themselves.
+
+## Token tier
+
+`GET /api/token-tier?wallet=0x...` answers `wallet`, `token`, `symbol`, `decimals`, `balance` and `minHolding` (base
+units, as strings), `qualifies`, `discountPercent`, `tokensPerCredit` (whole tokens per credit for that wallet) and
+`creditsEnabled`. It is the rule a [credits](/docs/credits) quote applies, read in advance; the quote checks the
+balance again. Limit: 30 requests per minute per IP; answers are kept for 60 seconds.
+
+## Watchtower
+
+All subscription routes need the wallet sign-in. `POST /api/watchtower/subscriptions` takes
+`{ "network": "mainnet", "address": "0x...", "webhookUrl": "https://...", "telegramChatId": "123", "events": ["Queued"] }`
+(`webhookUrl`, `telegramChatId` and `events` are optional, but one channel is required; no `events` means all) and
+answers 201 with `{ subscription, webhookSecret }`. The secret is in that answer only. A subscription in any answer has
+`id`, `network`, `address`, `active`, `events`, `webhook` (`origin` and a short `hint`, never the full URL),
+`telegram`, `createdAt`, `updatedAt` and `deliveries` (counts). Limits: 10 subscriptions per wallet, 20 new ones per 10
+minutes per IP. The payload a webhook receives and how to check its signature are in [watchtower](/docs/watchtower#webhooks).
+
+`POST /api/watchtower/tick` is for the server's operator: it answers 404 unless `WATCHTOWER_TICK_SECRET` is set, and 403
+unless the request sends it in `x-latch-tick-secret` (or `Authorization: Bearer ...`).
+
 ## System status
 
 ```bash
@@ -115,4 +159,5 @@ description of the endpoint. See [MCP server](/docs/mcp).
 
 - It never asks for, receives or stores a private key or keyfile.
 - It never signs or sends a transaction. To act on-chain you sign locally and relay with your own wallet.
-- It needs no account or API key.
+- Reading needs no account or API key. The few routes that keep something for you (monitors, the watchtower) use the
+  wallet sign-in above.

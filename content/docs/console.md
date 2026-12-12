@@ -13,7 +13,7 @@ The navigation bar along the top of the console has four groups.
 | Group | Pages | What they do |
 |---|---|---|
 | Survey | Overview, Inspector, Workspaces, Exposure, Readiness | Find ECDSA keys that hold power today and plan a move. Read-only. |
-| Keys and locks | Keys, Accounts, Controllers, Portfolio | Make keys, deploy and run accounts and controllers, watch what you track. |
+| Keys and locks | Keys, Accounts, Controllers, Portfolio, Watchtower | Make keys, deploy and run accounts and controllers, watch what you track, get alerts when they change. |
 | Reference | Signing lab, Dev tools, Evidence, Assistant | Try the cryptography, rebuild digests, read test and gas results. |
 | More | Credits, Developers | Optional extras and a quick reference for builders. |
 

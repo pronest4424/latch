@@ -11,7 +11,9 @@ Latch is early software. It is not audited and it is not affiliated with Robinho
 
 ## Review status
 
-No external audit has taken place. The contracts, verifiers, SDK and CLI were written for this project and are tested against the `@noble/post-quantum` library, but tests are not a review. Start on testnet, and keep amounts small until you have read the code yourself.
+No external audit has taken place. The contracts, verifiers, SDK and CLI were written for this project and are tested against the `@noble/post-quantum` library and, for the verifiers, against NIST's ACVP sigVer vectors, but tests are not a review. Start on testnet, and keep amounts small until you have read the code yourself.
+
+The newer contracts, [`LatchControllerV2`](/docs/latch-controller-v2), [`LatchSafeGuard`](/docs/latch-safe-guard) and `LatchBatchVerifier`, are tested in Foundry but not deployed yet. A Safe guard can freeze a Safe for good if its ML-DSA key is lost; read its page before installing one.
 
 ## Cost
 

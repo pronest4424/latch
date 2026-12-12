@@ -72,8 +72,41 @@ The off-chain side uses `@noble/post-quantum` (`ml_dsa44`, `slh_dsa_sha2_128s`).
 must verify on-chain, and changing any byte of the key, message, context or signature must make it fail. The test
 suites check this with fixtures in `contracts/test/fixtures`.
 
+## NIST ACVP test vectors
+
+Both verifiers also pass NIST's own sigVer vectors from the ACVP server (github.com/usnistgov/ACVP-Server) for the
+way Latch signs: the external interface in pure mode, with a context string.
+
+| Parameter set | Cases | Valid | Invalid (modified z, hint, commitment, message, R, SIGFORS, SIGHT, too short, too long) |
+|---|---|---|---|
+| ML-DSA-44 (FIPS 204) | 15 | 3 | 12 |
+| SLH-DSA-SHA2-128s (FIPS 205) | 14 | 2 | 12 |
+
+Every case gives exactly NIST's expected result, and for ML-DSA the expanded-key path agrees with the plain one.
+Messages go up to 8,192 bytes and contexts up to 255 bytes. The ACVP groups for the internal interface, pre-hash
+(HashML-DSA, HashSLH-DSA) and external mu test other entry points that Latch does not expose, so they are not run.
+Passing test vectors is a correctness check, not a CAVP or CMVP validation.
+
+`node scripts/acvp-fetch.mjs` writes the fixtures from a pinned commit of the NIST repository (the commit is recorded
+in each file); `cd contracts && forge test --mc ACVP -vv` runs them.
+
 ```embed tests
 ```
+
+## Checking several signatures at once
+
+`LatchBatchVerifier` (`contracts/src/LatchBatchVerifier.sol`) is a small stateless helper on top of the two verifiers,
+for off-chain tools and contracts that need to check more than one Latch signature in a call:
+
+```sol
+function verifyBatch(Entry[] calldata entries) external view returns (bool);              // ML-DSA-44
+function verifyHybrid(HybridEntry calldata entry) external view returns (bool);           // ML-DSA-44 + SLH-DSA
+function verifyHybridBatch(HybridEntry[] calldata entries) external view returns (bool);
+```
+
+Every entry uses the context `latch/v1`. It stops at the first invalid signature, and a hybrid entry skips SLH-DSA
+when ML-DSA already failed; that early exit is the saving. A batch of valid signatures costs about the same as
+checking them one by one, because each entry is still a full verification. Not deployed yet.
 
 ## Gas
 
