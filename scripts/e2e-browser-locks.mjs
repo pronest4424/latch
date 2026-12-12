@@ -3,12 +3,14 @@
 // forwards to anvil's unlocked dev account. Covers: generate a key, create an account, pay from it with an ML-DSA
 // signature, deploy a controller, queue + cancel + queue + (time travel) + execute.
 // Usage: node scripts/e2e-browser-locks.mjs http://localhost:3201 http://127.0.0.1:8546
-import { createRequire } from "node:module";
-import { homedir } from "node:os";
-import { join } from "node:path";
-
-const require = createRequire(join(homedir(), ".claude/skills/clone-site/scripts/package.json"));
-const { chromium } = require("playwright-core");
+// Needs playwright-core and an installed Chrome or Edge: npm i --no-save playwright-core
+let chromium;
+try {
+  ({ chromium } = await import("playwright-core"));
+} catch {
+  console.error("This test needs playwright-core: npm i --no-save playwright-core");
+  process.exit(1);
+}
 
 const [base = "http://localhost:3201", rpc = "http://127.0.0.1:8546"] = process.argv.slice(2);
 const DEV = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";

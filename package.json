@@ -1,7 +1,9 @@
 {
-  "name": "scaffold",
+  "name": "latch",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "description": "Post-quantum keys (ML-DSA-44, SLH-DSA) for contracts and treasuries on Robinhood Chain",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

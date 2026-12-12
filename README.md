@@ -1,34 +1,70 @@
-# Latch
+<p align="center">
+  <img src="docs/assets/banner.jpg" alt="Cyanotype print of a door bolt whose bolt is a lattice grid, with a branching hash tree growing from its handle" width="100%">
+</p>
 
-**Post-quantum keys for the contracts and treasuries on Robinhood Chain.**
+<h1 align="center">Latch</h1>
 
-The owner, upgrade and treasury keys of most Robinhood Chain contracts are secp256k1 (ECDSA) keys. A large enough
-quantum computer running Shor's algorithm could recover them from public data. Latch moves that authority behind
-NIST's post-quantum signatures, **ML-DSA-44 (FIPS 204)** and **SLH-DSA-SHA2-128s (FIPS 205)**, verified in full on-chain
-in Solidity.
+<p align="center">
+  <strong>Post-quantum keys for the contracts and treasuries on Robinhood Chain.</strong><br>
+  ML-DSA-44 (FIPS 204) and SLH-DSA-SHA2-128s (FIPS 205), verified in full on-chain, in Solidity.
+</p>
 
-Not audited. Not affiliated with Robinhood. Nothing here is "quantum-proof": it uses the NIST
-standards that are believed to resist known quantum attacks.
+<p align="center">
+  <a href="https://mdas-psi.vercel.app">Website</a> ·
+  <a href="https://mdas-psi.vercel.app/docs">Docs</a> ·
+  <a href="https://mdas-psi.vercel.app/console/evidence">Live evidence</a> ·
+  <a href="https://mdas-psi.vercel.app/status">Status</a> ·
+  <a href="https://x.com/Latchquant">X</a>
+</p>
 
-Token: LATCH, an ERC-20 on Robinhood Chain mainnet at [`0x06629946F09d1ccC242a45e15836376DD45607A0`](https://robinhoodchain.blockscout.com/token/0x06629946F09d1ccC242a45e15836376DD45607A0). It is the only token that is ours.
-Nothing in Latch needs it; its one use on the site is a holder discount on paid credits.
+<p align="center">
+  <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-143a7b">
+  <img alt="Solidity 0.8.28" src="https://img.shields.io/badge/solidity-0.8.28-143a7b">
+  <img alt="forge test: 86 passing" src="https://img.shields.io/badge/forge%20test-86%20passing-143a7b">
+  <img alt="Robinhood Chain: mainnet and testnet" src="https://img.shields.io/badge/Robinhood%20Chain-mainnet%20%2B%20testnet-143a7b">
+  <img alt="Source verified on Sourcify" src="https://img.shields.io/badge/Sourcify-verified-143a7b">
+</p>
 
-## What is in the box
+> [!WARNING]
+> **Not audited.** The verifiers are new, hand-written cryptographic code. Do not put significant value behind them
+> until they have had an independent review. Latch is not affiliated with Robinhood, and nothing here is
+> "quantum-proof": it uses the NIST standards that are designed to resist known quantum attacks.
 
-| Piece | What it does | Status |
-|---|---|---|
-| **Post-quantum account** (`LatchAccount`) | Smart account that runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raises wait 1 day), optional guardian recovery (1–90 days, vetoable), ERC-1271. Any wallet relays and pays gas; it has no authority. | Deployed on Robinhood Chain mainnet and testnet 2026-12-10 (addresses below); tested locally and in a browser E2E |
-| **Hybrid account** (`LatchHybridAccount`) | Same, but every operation needs ML-DSA-44 **and** SLH-DSA-SHA2-128s over the same digest | same |
-| **Timelocked admin controller** (`LatchController`) | Holds `owner()`, ProxyAdmin or `DEFAULT_ADMIN_ROLE`. Every change needs an ML-DSA signature, then waits a public delay (1 hour–30 days) before anyone can execute it; cancel with a signature | same |
-| **Authority inspector** | Paste a Robinhood Chain address: follows owner, proxy admin (EIP-1967), AccessControl admins, Safe owners and timelocks down to the keys, and marks ECDSA keys whose public key is already on-chain | Live (RPC reads) |
-| **Exposure checker** | Same idea for one address on Robinhood, Ethereum, Arbitrum, Base, OP and Avalanche | Live |
-| **Chain readiness tracker** | 18 chains: signature schemes, whether users can protect funds with PQ signatures today, official proposals, all sourced | Live (dataset checked 2026-12-09) |
-| **latchkit CLI + SDK** | Offline encrypted keyfiles, digests, ten-word fingerprints, sign/verify, calldata, inspect | Live |
-| **MCP server** | `/api/mcp`, streamable HTTP, 10 read-only tools for AI agents | Live |
-| **Console** | Keys, accounts, controllers, portfolio, workspaces + migration plans, signing lab, dev tools, evidence, assistant, credits | Live |
-| **Credits** | Off-chain service credits for bulk reports and monitors; 15% off for holders of ≥ 1,000,000 tokens | Token set; paid credits stay off until a treasury address (`CREDITS_TREASURY`) is set, so bulk reports and 3 monitors are free meanwhile |
+## Why
 
-## How it fits together
+The owner, upgrade and treasury keys of most Robinhood Chain contracts are secp256k1 (ECDSA) keys. Once such a key has
+signed a transaction, its public key is on-chain, and a large enough quantum computer running Shor's algorithm could
+derive the private key from it. Whoever holds that key can upgrade the contract or empty the treasury.
+
+Latch moves that authority behind NIST's post-quantum signatures. A Latch account or controller acts only on an
+ML-DSA-44 signature (and, for the hybrid account, an SLH-DSA signature as well), checked by verifier contracts that
+implement FIPS 204 and FIPS 205 in full. Any ordinary wallet can relay the call and pay gas; it has no authority of
+its own.
+
+## What is in the repository
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="public/prints/account.webp" alt="Cyanotype print of a chest with a keyhole"><br><strong>Post-quantum account</strong><br>Runs a batch of calls only with an ML-DSA-44 signature. Daily ETH limit (raising it waits a day), optional guardian recovery (1 to 90 days, vetoable by the owner), ERC-1271.</td>
+    <td width="33%" valign="top"><img src="public/prints/hybrid.webp" alt="Cyanotype print of two crossed keys"><br><strong>Hybrid account</strong><br>Every operation needs ML-DSA-44 <em>and</em> SLH-DSA-SHA2-128s over the same digest: lattices and hash trees, so one broken assumption is not enough.</td>
+    <td width="33%" valign="top"><img src="public/prints/controller.webp" alt="Cyanotype print of an hourglass and a padlock"><br><strong>Timelocked controller</strong><br>Holds <code>owner()</code>, a ProxyAdmin or <code>DEFAULT_ADMIN_ROLE</code>. Each change is signed, published in full, then waits 1 hour to 30 days before anyone can execute it.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="public/prints/inspector.webp" alt="Cyanotype print of a magnifying glass and a twig"><br><strong>Authority inspector</strong><br>Paste a contract address. It follows owners, proxy admins (EIP-1967), AccessControl admins, Safe owners and timelocks down to the keys, and marks ECDSA keys already exposed on-chain.</td>
+    <td valign="top"><img src="public/prints/key.webp" alt="Cyanotype print of a key with a lattice bit"><br><strong>latchkit CLI and SDK</strong><br>Offline encrypted keyfiles, digests, ten-word fingerprints, sign and verify, calldata and a read-only inspector. The browser and the CLI share one keyfile format.</td>
+    <td valign="top"><img src="public/prints/agent.webp" alt="Cyanotype print of a mechanical hand holding keys"><br><strong>MCP server</strong><br><code>/api/mcp</code> over streamable HTTP with 10 read-only tools for AI agents. Agents read and propose; only a person's post-quantum key can sign.</td>
+  </tr>
+</table>
+
+The console also has a chain readiness tracker (18 chains, every entry sourced), an exposure checker for six EVM
+chains, portfolio and workspaces with migration plans, a signing lab, live evidence, a docs assistant, and off-chain
+credits for bulk reports and monitors.
+
+## How it works
+
+<p align="center">
+  <img src="docs/assets/how-it-works.jpg" alt="Cyanotype print: a key with a lattice bit, an arrow to a seal stamp and quill, an arrow to a padlocked latch" width="80%">
+</p>
 
 ```
  browser / latchkit                      Robinhood Chain
@@ -36,128 +72,32 @@ Nothing in Latch needs it; its one use on the site is a holder discount on paid 
  │ keyfile (scrypt+GCM) │──────────────▶│ relay wallet (any ECDSA wallet, pays gas) │
  │ digest → 10 words    │               └───────────────┬───────────────────────────┘
  │ ML-DSA / SLH-DSA sig │                               ▼
- └──────────────────────┘               ┌──────────────────────────────┐   eth_call-free
-                                        │ LatchAccount / Hybrid /      │   staticcall
-                                        │ LatchController (policy)     │──────────────▶ MLDSA44Verifier
-                                        │ nonce, limit, delay, guardian│──────────────▶ SLHDSASha2128sVerifier
+ └──────────────────────┘               ┌──────────────────────────────┐   staticcall
+                                        │ LatchAccount / Hybrid /      │──────────────▶ MLDSA44Verifier
+                                        │ LatchController (policy)     │──────────────▶ SLHDSASha2128sVerifier
+                                        │ nonce, limit, delay, guardian│
                                         └──────────────────────────────┘
 ```
 
+1. The key is generated and kept in the browser or in `latchkit`, encrypted with your password (scrypt and
+   AES-256-GCM). The server never sees it and never signs.
+2. Every action becomes a digest bound to the chain id, the contract, a nonce and a deadline. You compare its
+   ten-word fingerprint before signing.
+3. Any wallet relays the signed call. The account or controller asks the verifier contract, then applies its own
+   policy: nonce, daily limit, timelock, guardian.
+
 The digest format, contexts and factories are specified in [docs/spec.md](docs/spec.md). The site, the CLI, the MCP
-server and the contracts all compute the same digest; `scripts/e2e-chain.ts` checks that against the contract.
+server and the contracts compute the same digest, and `scripts/e2e-chain.ts` checks that against a deployed contract.
 
-## Measured cost
+## Deployments
 
-From `forge test` (execution gas, excludes the 21k base cost and calldata). Full table: `/console/evidence`.
+Both networks were deployed on 2026-12-10. No contract has an owner, so the deployers hold no role. All sixteen
+contracts (five per network, plus the three implementations each set of factories created) are verified on
+[Sourcify](https://sourcify.dev) with creation and runtime bytecode matching. It is a `match`, not an `exact_match`,
+because the build drops the CBOR metadata hash. Live bytecode and signature checks run on the
+[evidence page](https://mdas-psi.vercel.app/console/evidence).
 
-| Operation | Gas |
-|---|---:|
-| ECDSA `ecrecover` (for comparison) | 3,000 |
-| ML-DSA-44 verify, stored expanded key (what accounts use) | 2,466,646 |
-| ML-DSA-44 verify from the bare 1,312-byte key | 9,326,301 |
-| SLH-DSA-SHA2-128s verify | 1,031,920 |
-| Account execute (transfer + call) | 2,669,558 |
-| Hybrid execute | 3,739,481 |
-| Controller queue | 2,603,281 |
-| Create an account / controller (once) | ~10.9M |
-
-## Run it
-
-```bash
-npm install
-npm run dev                 # http://localhost:3000
-```
-
-Everything works with no environment variables: the inspector, exposure checker and status pages read public RPCs;
-the assistant falls back to a labelled search mode; credits stay off. Account and controller creation need the
-contracts deployed on the network you pick.
-
-### Environment
-
-| Variable | Needed for | Default |
-|---|---|---|
-| `NEXT_PUBLIC_APP_URL` | absolute URLs (MCP config, llms.txt, sitemap) | `http://localhost:3000` |
-| `DB_PATH` | SQLite file (inspections, workspaces, probes, credits) | `data/latch.db` |
-| `RH_MAINNET_RPC`, `RH_TESTNET_RPC` | server RPC override | official Robinhood RPCs, then drpc |
-| `NEXT_PUBLIC_RH_MAINNET_RPC`, `NEXT_PUBLIC_RH_TESTNET_RPC` | browser RPC override | same |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | assistant with Claude (`claude-sonnet-5-5`) | search mode |
-| `SESSION_SECRET` (32+ chars) | wallet sign-in cookie for credits | random per process |
-| `NEXT_PUBLIC_TOKEN_ADDRESS`, `CREDITS_TREASURY` | token (defaults to LATCH) and treasury; both set turns paid credits on | token set, treasury off |
-| `RPC_ETHEREUM`, `RPC_ARBITRUM`, `RPC_BASE`, `RPC_OPTIMISM`, `RPC_AVALANCHE` | exposure checker overrides | publicnode, then drpc |
-| `NEXT_PUBLIC_REPO_URL` | "source" and "edit this page" links | hidden |
-| `LATCH_JOBS=off` | disable the status prober and monitors | on |
-| `LATCH_BACKEND_URL` | front-end-only deployment: forward `/api/*` to this origin (see below) | off |
-| `SITE_HOSTS` | extra hosts a wallet sign-in message may name, comma-separated | `NEXT_PUBLIC_APP_URL` |
-
-### Deploying split: Vercel front end, Railway API
-
-The same app runs in both places. On **Railway** it is the API: SQLite on a volume (`DB_PATH=/data/latch.db`),
-the status prober and monitors, `/api/mcp`. Start command `npm run start`, health check `/api/health`, Node from
-`.node-version`. Set `NEXT_PUBLIC_APP_URL` to the public site and a `SESSION_SECRET`.
-
-On **Vercel** set `LATCH_BACKEND_URL` to the Railway URL. Every `/api/*` request is then rewritten to Railway, so the
-browser, MCP clients and the session cookie stay on the Vercel origin; the status page and saved reports read
-through that API, and the background jobs stay off. `LATCH_BACKEND_URL` is ignored on Railway, so it cannot loop.
-
-### latchkit
-
-```bash
-npx tsx cli/latchkit.ts help
-npx tsx cli/latchkit.ts keygen --scheme ml-dsa-44 --out admin.latchkey.json
-npx tsx cli/latchkit.ts digest account --chain 46630 --account 0x… --nonce 0 --deadline +1h --calls calls.json
-npx tsx cli/latchkit.ts sign admin.latchkey.json 0x<digest>
-npx tsx cli/latchkit.ts inspect 0x<contract> --network mainnet
-```
-
-Keyfiles (`latchkey/v1`) are identical in the browser and the CLI.
-
-## Contracts
-
-`contracts/` is a Foundry project (solc 0.8.28, `evm_version = paris`, no dependencies). See
-[contracts/README.md](contracts/README.md).
-
-```bash
-cd contracts && forge test                     # 86 tests, including noble-signed vectors
-node scripts/build-evidence.mjs                # tests + gas + sizes → src/data/evidence.json
-node scripts/sync-abis.mjs                     # ABIs → src/contracts/abis.ts
-```
-
-Deploy (testnet), with an encrypted keystore in the gitignored `.keys/`:
-
-```bash
-cd contracts
-forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.com \
-  --keystore ../.keys/evm-testnet --password-file ../.keys/evm-testnet.pass --broadcast
-cd .. && node scripts/sync-deployments.mjs testnet
-```
-
-### Testnet (Robinhood Chain Testnet, chain id 46630)
-
-Deployed 2026-12-10 from `0xB41635EA928C1E1CEcA4541a6452C716c02DE5fa`. All eight contracts are verified on Sourcify
-(`match`).
-
-| Contract | Address |
-|---|---|
-| MLDSA44Verifier | `0xca16192c151d59ad4388e5cb56F8B300F3132FBe` |
-| SLHDSASha2128sVerifier | `0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6` |
-| LatchAccountFactory | `0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f` |
-| LatchHybridFactory | `0x527772B219FAeCA06bCe31bBDca05EADF126Ca53` |
-| LatchControllerFactory | `0x07A14638CC056DA59286802C5E35375faD7C64Ca` |
-
-### Mainnet (Robinhood Chain, chain id 4663)
-
-Deployed 2026-12-10 from `0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9` (8,872,525 gas, 0.000178 ETH). No contract has
-an owner, so the deployer holds no role. Source code of all eight contracts (five listed below plus the three
-implementations the factories made) is verified on [Sourcify](https://repo.sourcify.dev/4663/0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e)
-with creation and runtime bytecode both matching. It is a `match`, not an `exact_match`, because the build drops the
-CBOR metadata hash (`cbor_metadata = false`). Live checks: [/console/evidence](https://mdas-psi.vercel.app/console/evidence).
-
-End-to-end run on mainnet the same day (`contracts/deployments/e2e-4663.json`): 9 transactions, 41,860,556 gas,
-0.000843 ETH in fees. It created a post-quantum account, a hybrid account and a 1-hour controller, paid out of the
-account with an ML-DSA-44 signature and out of the hybrid with ML-DSA-44 + SLH-DSA, queued a controller operation,
-and confirmed by simulation that a wrong key, a payment over the daily limit and an early execute are refused.
-Once the hour had passed the queued operation was executed
-([`0x5b667d7d…`](https://robinhoodchain.blockscout.com/tx/0x5b667d7dca65b1659e1bc0a71963ef89df527356b8d205edba4dc4927effb2f5)).
+### Robinhood Chain mainnet (chain id 4663)
 
 | Contract | Address |
 |---|---|
@@ -167,50 +107,177 @@ Once the hour had passed the queued operation was executed
 | LatchHybridFactory | [`0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6`](https://robinhoodchain.blockscout.com/address/0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6) |
 | LatchControllerFactory | [`0x63fF4312D177E5417914C305f753f9F57ECa452c`](https://robinhoodchain.blockscout.com/address/0x63fF4312D177E5417914C305f753f9F57ECa452c) |
 
-The deployer runs it from its own keystore (`--account <name>` prompts for the password); then
-`node scripts/sync-deployments.mjs mainnet`. The mainnet end-to-end run:
+The deployment cost 8,872,525 gas (0.000178 ETH). An end-to-end run the same day
+([`contracts/deployments/e2e-4663.json`](contracts/deployments/e2e-4663.json)) made 9 transactions (41,860,556 gas,
+0.000843 ETH). It created a post-quantum account, a hybrid account and a 1-hour controller; paid out of the account
+with an ML-DSA-44 signature and out of the hybrid with ML-DSA-44 plus SLH-DSA; queued a controller operation; confirmed
+by simulation that a wrong key, a payment over the daily limit and an early execute are refused; and
+[executed the operation](https://robinhoodchain.blockscout.com/tx/0x5b667d7dca65b1659e1bc0a71963ef89df527356b8d205edba4dc4927effb2f5)
+once the hour had passed.
 
-```powershell
-cast wallet decrypt-keystore <name> | npx tsx scripts/e2e-chain.ts --rpc https://rpc.mainnet.chain.robinhood.com --deployments contracts/deployments/4663.json
-node scripts/sync-deployments.mjs mainnet    # adds contracts/deployments/e2e-4663.json to the evidence page
+### Robinhood Chain testnet (chain id 46630)
+
+| Contract | Address |
+|---|---|
+| MLDSA44Verifier | [`0xca16192c151d59ad4388e5cb56F8B300F3132FBe`](https://explorer.testnet.chain.robinhood.com/address/0xca16192c151d59ad4388e5cb56F8B300F3132FBe) |
+| SLHDSASha2128sVerifier | [`0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6`](https://explorer.testnet.chain.robinhood.com/address/0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6) |
+| LatchAccountFactory | [`0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f`](https://explorer.testnet.chain.robinhood.com/address/0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f) |
+| LatchHybridFactory | [`0x527772B219FAeCA06bCe31bBDca05EADF126Ca53`](https://explorer.testnet.chain.robinhood.com/address/0x527772B219FAeCA06bCe31bBDca05EADF126Ca53) |
+| LatchControllerFactory | [`0x07A14638CC056DA59286802C5E35375faD7C64Ca`](https://explorer.testnet.chain.robinhood.com/address/0x07A14638CC056DA59286802C5E35375faD7C64Ca) |
+
+Start on testnet. Test ETH comes from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com).
+
+## Measured cost
+
+Execution gas from `forge test`, excluding the 21k base cost and calldata. The full table is on the
+[evidence page](https://mdas-psi.vercel.app/console/evidence).
+
+| Operation | Gas |
+|---|---:|
+| ECDSA `ecrecover`, for comparison | 3,000 |
+| ML-DSA-44 verify, stored expanded key (what accounts use) | 2,466,646 |
+| ML-DSA-44 verify from the bare 1,312-byte key | 9,326,301 |
+| SLH-DSA-SHA2-128s verify | 1,031,920 |
+| Account execute (transfer + call) | 2,669,558 |
+| Hybrid execute | 3,739,481 |
+| Controller queue | 2,603,281 |
+| Create an account or controller (once) | ~10.9M |
+
+## Quick start
+
+<p align="center">
+  <img src="docs/assets/build.jpg" alt="Cyanotype print of a drafting compass, a ruler, a small key and an hourglass" width="80%">
+</p>
+
+Requires Node 24 (see `.node-version`) and, for the contracts, [Foundry](https://getfoundry.sh).
+
+```bash
+git clone <this repository> latch && cd latch
+npm install
+npm run dev                 # http://localhost:3000
 ```
 
-Source verification (no key needed; the sync step then records the Sourcify result for the evidence page):
+Everything runs with no environment variables: the inspector, exposure checker and status pages read public RPCs,
+the assistant falls back to a labelled search mode, and paid credits stay off. Copy [.env.example](.env.example) to
+`.env.local` to change any of that.
+
+### latchkit
+
+```bash
+npx tsx cli/latchkit.ts help
+npx tsx cli/latchkit.ts keygen --scheme ml-dsa-44 --out admin.latchkey.json
+npx tsx cli/latchkit.ts digest account --chain 46630 --account 0x… --nonce 0 --deadline +1h --calls calls.json
+npx tsx cli/latchkit.ts sign admin.latchkey.json 0x<digest>     # shows the ten words first
+npx tsx cli/latchkit.ts inspect 0x<contract> --network mainnet
+```
+
+### Contracts
+
+`contracts/` is a Foundry project (solc 0.8.28, `evm_version = paris`, forge-std as the only library). Details in
+[contracts/README.md](contracts/README.md).
+
+```bash
+cd contracts && forge test                     # 86 tests, including signatures made by @noble/post-quantum
+node scripts/build-evidence.mjs                # tests + gas + sizes → src/data/evidence.json
+node scripts/sync-abis.mjs                     # ABIs → src/contracts/abis.ts
+```
+
+Deploy with an encrypted keystore (keep it in the git-ignored `.keys/`), then record the result for the site:
 
 ```bash
 cd contracts
-forge verify-contract <address> src/LatchAccountFactory.sol:LatchAccountFactory --chain 4663 --verifier sourcify \
-  --constructor-args $(cast abi-encode "f(address)" <MLDSA44Verifier>) --watch
+forge script script/Deploy.s.sol --rpc-url https://rpc.testnet.chain.robinhood.com \
+  --keystore ../.keys/<keystore> --password-file ../.keys/<keystore>.pass --broadcast
+cd .. && node scripts/sync-deployments.mjs testnet
+```
+
+Run the end-to-end script against a deployment (it reads the relayer key from stdin), and verify the source:
+
+```bash
+cast wallet decrypt-keystore <name> | npx tsx scripts/e2e-chain.ts \
+  --rpc https://rpc.mainnet.chain.robinhood.com --deployments contracts/deployments/4663.json
+cd contracts && forge verify-contract <address> src/LatchAccountFactory.sol:LatchAccountFactory \
+  --chain 4663 --verifier sourcify --constructor-args $(cast abi-encode "f(address)" <MLDSA44Verifier>) --watch
 ```
 
 ## Tests
 
 | Command | What it checks |
 |---|---|
-| `cd contracts && forge test` | verifiers vs @noble/post-quantum signatures and tampering, accounts, hybrid, controller, factories, E2E |
-| `npx tsx scripts/e2e-chain.ts --rpc http://127.0.0.1:8545 --deployments contracts/deployments/31337.json --anvil` | SDK → contracts on anvil: digest equality, ML-DSA execute, hybrid execute, controller queue/execute, refusals |
-| `node scripts/e2e-browser-locks.mjs http://localhost:3201 http://127.0.0.1:8546` | the console in a real browser: key → account → payment → limit refusal → controller queue/cancel/execute |
+| `cd contracts && forge test` | verifiers against @noble/post-quantum signatures and tampering, accounts, hybrid, controller, factories |
+| `npx tsx scripts/e2e-chain.ts --rpc http://127.0.0.1:8545 --deployments contracts/deployments/31337.json --anvil` | the SDK against contracts on anvil: digest equality, ML-DSA execute, hybrid execute, controller queue and execute, refusals |
+| `node scripts/e2e-browser-locks.mjs http://localhost:3201 http://127.0.0.1:8546` | the console in a real browser: key, account, payment, limit refusal, controller queue, cancel and execute (needs `playwright-core`) |
 | `npx tsc --noEmit && npx eslint` | types and lint |
 
-## Data sources and licences
+## Configuration
 
-- Chain readiness: `src/data/readiness.json` with every source in `src/data/readiness.sources.md` (official docs,
-  EIPs/BIPs/SIMDs/CIPs, NIST, DOIs), checked 2026-12-09.
-- Gas, tests and sizes: generated from this repo's `forge test`.
-- Chain data: live reads from Robinhood Chain RPCs (and public RPCs for other chains in the exposure checker).
-- Logo (Nano Banana) and the nine cyanotype prints in `public/prints/` (Nano Banana Pro): generated for this project with
-  Google Flow, cropped by script. No third-party images are used.
-- Libraries: @noble/post-quantum and @noble/hashes (MIT), viem (MIT), @scure/bip39 (MIT), three.js (MIT),
-  @modelcontextprotocol/sdk (MIT), marked (MIT), Next.js (MIT).
+| Variable | Used for | Default |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | absolute URLs (MCP config, llms.txt, sitemap) and the sign-in domain | `http://localhost:3000` |
+| `DB_PATH` | SQLite file (inspections, workspaces, probes, credits) | `data/latch.db` |
+| `RH_MAINNET_RPC`, `RH_TESTNET_RPC` | server RPC override | official Robinhood RPCs, then drpc |
+| `NEXT_PUBLIC_RH_MAINNET_RPC`, `NEXT_PUBLIC_RH_TESTNET_RPC` | browser RPC override | same |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | docs assistant with Claude | search mode |
+| `SESSION_SECRET` (32+ characters) | wallet sign-in cookie | random per process |
+| `NEXT_PUBLIC_TOKEN_ADDRESS`, `CREDITS_TREASURY` | paid credits switch on when both are set | LATCH token, no treasury |
+| `RPC_ETHEREUM`, `RPC_ARBITRUM`, `RPC_BASE`, `RPC_OPTIMISM`, `RPC_AVALANCHE` | exposure checker | publicnode, then drpc |
+| `NEXT_PUBLIC_REPO_URL` | "source code" and "edit this page" links | hidden |
+| `LATCH_JOBS=off` | turns off the status prober and monitors | on |
+| `LATCH_BACKEND_URL` | front-end-only deployment that forwards `/api/*` to this origin | off |
+| `SITE_HOSTS` | extra hosts a wallet sign-in message may name, comma-separated | `NEXT_PUBLIC_APP_URL` |
+
+### Hosting
+
+The app is one Next.js server. It can also be split in two. On the API host (for example Railway) it keeps SQLite on
+a volume (`DB_PATH=/data/latch.db`), runs the status prober and monitors, and serves `/api/mcp`; start it with
+`npm run start`, health check `/api/health`. On the front-end host (for example Vercel) set `LATCH_BACKEND_URL` to the
+API origin: every `/api/*` request is rewritten there, so the browser, MCP clients and the session cookie stay on one
+origin, and background jobs stay off. `LATCH_BACKEND_URL` is ignored on Railway, so the two cannot loop.
+
+## Project layout
+
+```
+contracts/          Foundry: verifiers, accounts, controller, factories, deploy script, tests, deployment records
+cli/                latchkit
+src/lib/latch/      SDK shared by the site and the CLI: digests, keys, keyfiles, ABIs, chains
+src/lib/inspect/    authority inspector
+src/lib/server/     storage, rate limits, credits, status probes, assistant
+src/app/            Next.js routes: landing, console, docs, status, API and MCP
+content/docs/       documentation (Markdown)
+scripts/            evidence, ABI and deployment sync, end-to-end tests, secret scan
+docs/spec.md        protocol: digests, contexts, interfaces
+```
+
+## Token
+
+LATCH is an ERC-20 on Robinhood Chain mainnet at
+[`0x06629946F09d1ccC242a45e15836376DD45607A0`](https://robinhoodchain.blockscout.com/token/0x06629946F09d1ccC242a45e15836376DD45607A0),
+the only token that is ours. Nothing in Latch needs it. Its one use on the site is a holder discount on paid credits,
+which stay off until a treasury is configured. Holding it gives no power over any account or controller, and we make
+no promises about its price.
 
 ## Limitations
 
-- Not independently audited; verifiers are tested against @noble/post-quantum, not the NIST ACVP vectors.
-- Post-quantum verification costs millions of gas; creating an account costs ~11M gas once.
-- The daily limit counts native ETH only.
-- The relaying wallet is ECDSA. It cannot authorise anything but can refuse to relay; any wallet can relay instead.
+- Not independently audited. The verifiers are tested against @noble/post-quantum, not against NIST ACVP vectors.
+- Post-quantum verification costs millions of gas; creating an account costs about 11M gas, once.
+- The daily limit counts native ETH only; ERC-20 transfers are not capped.
+- The relaying wallet is ECDSA. It cannot authorise anything, but it can refuse to relay; any wallet can relay instead.
 - Robinhood Chain itself (sequencer, bridge, L1 settlement) still uses classical cryptography.
+
+## Contributing and security
+
+Pull requests are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report vulnerabilities privately as described
+in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Credits
+
+- Chain readiness data: `src/data/readiness.json`, with every source in `src/data/readiness.sources.md` (official docs,
+  EIPs, BIPs, SIMDs, CIPs, NIST, DOIs).
+- Logo, cyanotype prints and the README images in `docs/assets/`: generated for this project with Google Flow
+  (Nano Banana). No third-party images.
+- Libraries: @noble/post-quantum and @noble/hashes, viem, @scure/bip39, three.js, @modelcontextprotocol/sdk, marked and
+  Next.js, all MIT.
 
 ## Licence
 
-MIT
+[MIT](LICENSE).
