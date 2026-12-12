@@ -22,12 +22,14 @@ const suites = [];
 let gasLogs = [];
 for (const [key, suite] of Object.entries(tests)) {
   const [file, name] = key.split(":");
-  const results = Object.entries(suite.test_results).map(([t, r]) => {
+  // skipped tests (the Safe fork test without LATCH_TESTNET_RPC) are left out rather than shown as failures
+  const results = Object.entries(suite.test_results).filter(([, r]) => r.status !== "Skipped").map(([t, r]) => {
     const kind = r.kind ?? {};
     const gas = kind.Unit?.gas ?? kind.Fuzz?.mean_gas ?? undefined;
     if (name === "GasBench") gasLogs = gasLogs.concat(r.decoded_logs ?? []);
     return { name: t.replace(/\(.*\)$/, ""), ok: r.status === "Success", ...(gas ? { gas } : {}), ...(kind.Fuzz ? { fuzzRuns: kind.Fuzz.runs } : {}) };
   });
+  if (results.length === 0) continue;
   suites.push({
     name,
     file: file.replace(/\\/g, "/"),
@@ -52,9 +54,11 @@ const IDS = {
   "LatchController.queue": ["controller.queue", "Controller queue (signed)"],
   "LatchController.cancel": ["controller.cancel", "Controller cancel (signed)"],
   "LatchController.execute (setValue)": ["controller.execute", "Controller execute after the delay"],
+  "LatchControllerV2.breakGlassPause": ["controllerV2.breakGlassPause", "Controller v2 break-glass pause (cold key, no timelock)"],
+  "Safe execTransaction with LatchSafeGuard": ["safeGuard.exec", "Safe transaction with the ML-DSA-44 co-signature guard (incl. a 1 ETH transfer)"],
 };
 // --json drops decoded logs, so read the gas bench's named values from its -vv text output.
-gasLogs = forge(["test", "--mc", "GasBench", "-vv"]).split(String.fromCharCode(10));
+gasLogs = forge(["test", "--mc", "GasBench|E2EV2", "-vv"]).split(String.fromCharCode(10));
 const gas = [];
 for (const line of gasLogs) {
   const m = /^(.*):\s+(\d+)$/.exec(line.trim());
@@ -66,7 +70,7 @@ gas.unshift({ id: "ecrecover", operation: "ECDSA ecrecover precompile (for compa
 
 console.log("forge build --sizes …");
 const sizesRaw = extractJson(forge(["build", "--sizes", "--json"]));
-const keep = ["MLDSA44Verifier", "SLHDSASha2128sVerifier", "LatchAccount", "LatchHybridAccount", "LatchController", "LatchAccountFactory", "LatchHybridFactory", "LatchControllerFactory"];
+const keep = ["MLDSA44Verifier", "SLHDSASha2128sVerifier", "LatchAccount", "LatchHybridAccount", "LatchController", "LatchAccountFactory", "LatchHybridFactory", "LatchControllerFactory", "LatchControllerV2", "LatchControllerV2Factory", "LatchSafeGuard", "LatchBatchVerifier"];
 const sizes = keep.filter((c) => sizesRaw[c]).map((c) => ({ contract: c, runtimeBytes: sizesRaw[c].runtime_size, initBytes: sizesRaw[c].init_size }));
 
 const toml = readFileSync(join(contracts, "foundry.toml"), "utf8");
@@ -91,7 +95,8 @@ const evidence = {
   sizes,
   limitations: [
     "Not independently audited. Treat as testnet software.",
-    "Verifiers are tested against @noble/post-quantum signatures and tampered variants, not against the official NIST ACVP vectors.",
+    "Verifiers are tested against @noble/post-quantum signatures, tampered variants, and the NIST ACVP sigVer vectors for the way Latch signs (ML-DSA-44 and SLH-DSA-SHA2-128s, external interface, pure mode: 15 + 14 cases, all matching NIST's expected result). The ACVP groups for the internal interface, pre-hash and external mu do not apply to Latch and are not run. Passing test vectors is not a CAVP or CMVP validation.",
+    "LatchControllerV2, LatchSafeGuard and LatchBatchVerifier are newer than the deployed v1 contracts and are tested in Foundry (the Safe guard also against the real Safe v1.4.1 on a Robinhood Chain testnet fork). A Safe guard can freeze a Safe if its ML-DSA key is lost.",
     "Post-quantum verification costs millions of gas (see the table); creating an account costs about 11M gas once because it stores the expanded key.",
     "The daily limit counts native ETH only; ERC-20 transfers are not limited.",
     "Rotating a controller key does not cancel operations already queued; cancel them explicitly.",

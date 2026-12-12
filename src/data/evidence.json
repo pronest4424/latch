@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T18:00:58.303Z",
+  "updatedAt": "2026-12-12T16:16:50.450Z",
   "releaseStage": "mainnet",
   "audited": false,
   "algorithm": {
@@ -21,6 +21,18 @@
       "operation": "ECDSA ecrecover precompile (for comparison)",
       "gas": 3000,
       "note": "fixed precompile cost"
+    },
+    {
+      "id": "controllerV2.breakGlassPause",
+      "operation": "Controller v2 break-glass pause (cold key, no timelock)",
+      "gas": 2587586,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
+    },
+    {
+      "id": "safeGuard.exec",
+      "operation": "Safe transaction with the ML-DSA-44 co-signature guard (incl. a 1 ETH transfer)",
+      "gas": 2675169,
+      "note": "execution gas, excludes the 21,000 base cost and calldata"
     },
     {
       "id": "mldsa44.verify",
@@ -104,6 +116,24 @@
   "deployGas": [],
   "suites": [
     {
+      "name": "ACVPTest",
+      "file": "test/ACVP.t.sol",
+      "passed": 2,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_acvp_mldsa44_sigVer",
+          "ok": true,
+          "gas": 364484701
+        },
+        {
+          "name": "test_acvp_slhdsa128s_sigVer",
+          "ok": true,
+          "gas": 77628529
+        }
+      ]
+    },
+    {
       "name": "E2ETest",
       "file": "test/E2E.t.sol",
       "passed": 8,
@@ -112,42 +142,60 @@
         {
           "name": "test_account_digestCrossCheck",
           "ok": true,
-          "gas": 52082595
+          "gas": 68429645
         },
         {
           "name": "test_account_erc1271",
           "ok": true,
-          "gas": 34839605
+          "gas": 41346584
         },
         {
           "name": "test_account_executeRotateExecute",
           "ok": true,
-          "gas": 76709152
+          "gas": 94423818
         },
         {
           "name": "test_account_tamperedSignatureOrCallsFail",
           "ok": true,
-          "gas": 34131950
+          "gas": 40240972
         },
         {
           "name": "test_account_wrongChainFails",
           "ok": true,
-          "gas": 26634393
+          "gas": 31832255
         },
         {
           "name": "test_controller_fullFlow",
           "ok": true,
-          "gas": 63779319
+          "gas": 80583270
         },
         {
           "name": "test_hybrid_erc1271",
           "ok": true,
-          "gas": 32718596
+          "gas": 38997280
         },
         {
           "name": "test_hybrid_execute",
           "ok": true,
-          "gas": 38605353
+          "gas": 45567335
+        }
+      ]
+    },
+    {
+      "name": "E2EV2Test",
+      "file": "test/E2EV2.t.sol",
+      "passed": 2,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_breakGlass_realSignatures",
+          "ok": true,
+          "gas": 87421210
+        },
+        {
+          "name": "test_safeGuard_realSignatures",
+          "ok": true,
+          "gas": 53164608
         }
       ]
     },
@@ -193,7 +241,7 @@
         {
           "name": "test_gasTable",
           "ok": true,
-          "gas": 162896558
+          "gas": 176186997
         }
       ]
     },
@@ -351,6 +399,65 @@
       ]
     },
     {
+      "name": "LatchBatchVerifierTest",
+      "file": "test/LatchBatchVerifier.t.sol",
+      "passed": 10,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "testFuzz_verifyBatch_oneCorrupt_alwaysFalse",
+          "ok": true,
+          "gas": 78021,
+          "fuzzRuns": 64
+        },
+        {
+          "name": "test_real_batchAcceptsFixtures_andStopsEarly",
+          "ok": true,
+          "gas": 112768075
+        },
+        {
+          "name": "test_real_expandedKeysAreCheaper",
+          "ok": true,
+          "gas": 105585928
+        },
+        {
+          "name": "test_real_hybridFromScenario",
+          "ok": true,
+          "gas": 32248928
+        },
+        {
+          "name": "test_verifyBatch_allValid",
+          "ok": true,
+          "gas": 80510
+        },
+        {
+          "name": "test_verifyBatch_anyBadEntryFails",
+          "ok": true,
+          "gas": 228487
+        },
+        {
+          "name": "test_verifyBatch_empty_reverts",
+          "ok": true,
+          "gas": 8904
+        },
+        {
+          "name": "test_verifyBatch_mixedExpandedAndRaw",
+          "ok": true,
+          "gas": 281760
+        },
+        {
+          "name": "test_verifyHybrid",
+          "ok": true,
+          "gas": 113143
+        },
+        {
+          "name": "test_verifyHybridBatch",
+          "ok": true,
+          "gas": 116629
+        }
+      ]
+    },
+    {
       "name": "LatchControllerTest",
       "file": "test/LatchController.t.sol",
       "passed": 11,
@@ -414,6 +521,125 @@
       ]
     },
     {
+      "name": "LatchControllerV2Test",
+      "file": "test/LatchControllerV2.t.sol",
+      "passed": 22,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "testFuzz_breakGlass_nonceAdvancesOncePerPause",
+          "ok": true,
+          "gas": 5157211,
+          "fuzzRuns": 64
+        },
+        {
+          "name": "test_breakGlass_coldKeyCannotQueue",
+          "ok": true,
+          "gas": 4481818
+        },
+        {
+          "name": "test_breakGlass_controllerNotPauser_reverts",
+          "ok": true,
+          "gas": 4473775
+        },
+        {
+          "name": "test_breakGlass_digestMatchesSpec",
+          "ok": true,
+          "gas": 4088195
+        },
+        {
+          "name": "test_breakGlass_doesNotTouchNonceQueueOrFunds",
+          "ok": true,
+          "gas": 4335075
+        },
+        {
+          "name": "test_breakGlass_hotKeyCannotPause",
+          "ok": true,
+          "gas": 4276604
+        },
+        {
+          "name": "test_breakGlass_offAgainAfterClear",
+          "ok": true,
+          "gas": 4500259
+        },
+        {
+          "name": "test_breakGlass_offByDefault",
+          "ok": true,
+          "gas": 142812
+        },
+        {
+          "name": "test_breakGlass_oldColdKeyRejectedAfterRotation",
+          "ok": true,
+          "gas": 8215367
+        },
+        {
+          "name": "test_breakGlass_pausesTargetInOneBlock",
+          "ok": true,
+          "gas": 4322948
+        },
+        {
+          "name": "test_breakGlass_signatureBoundToTarget",
+          "ok": true,
+          "gas": 4454803
+        },
+        {
+          "name": "test_breakGlass_signatureIsSingleUse",
+          "ok": true,
+          "gas": 4389148
+        },
+        {
+          "name": "test_breakGlass_targetWithoutCode_reverts",
+          "ok": true,
+          "gas": 4224728
+        },
+        {
+          "name": "test_breakGlass_targetWithoutPause_reverts",
+          "ok": true,
+          "gas": 4405070
+        },
+        {
+          "name": "test_coldKey_installRotateClear",
+          "ok": true,
+          "gas": 8735099
+        },
+        {
+          "name": "test_coldKey_offByDefault",
+          "ok": true,
+          "gas": 31092
+        },
+        {
+          "name": "test_implementationIsLocked",
+          "ok": true,
+          "gas": 148794
+        },
+        {
+          "name": "test_setColdKey_onlySelf",
+          "ok": true,
+          "gas": 146198
+        },
+        {
+          "name": "test_setColdKey_refusesTheHotKey",
+          "ok": true,
+          "gas": 449639
+        },
+        {
+          "name": "test_setColdKey_wrongLength",
+          "ok": true,
+          "gas": 326822
+        },
+        {
+          "name": "test_v1QueueExecuteStillWorks",
+          "ok": true,
+          "gas": 514170
+        },
+        {
+          "name": "test_v1Surface",
+          "ok": true,
+          "gas": 247662
+        }
+      ]
+    },
+    {
       "name": "LatchHybridAccountTest",
       "file": "test/LatchHybridAccount.t.sol",
       "passed": 8,
@@ -462,6 +688,90 @@
       ]
     },
     {
+      "name": "LatchSafeGuardTest",
+      "file": "test/LatchSafeGuard.t.sol",
+      "passed": 15,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "testFuzz_randomCoSigFails",
+          "ok": true,
+          "gas": 314861,
+          "fuzzRuns": 64
+        },
+        {
+          "name": "test_constructor_bindsKeyAndSafe",
+          "ok": true,
+          "gas": 229830
+        },
+        {
+          "name": "test_constructor_rejectsBadKey",
+          "ok": true,
+          "gas": 14810
+        },
+        {
+          "name": "test_exec_badCoSig_reverts",
+          "ok": true,
+          "gas": 313794
+        },
+        {
+          "name": "test_exec_coSigBoundToSubmitter",
+          "ok": true,
+          "gas": 315683
+        },
+        {
+          "name": "test_exec_coSigForOtherTransaction_reverts",
+          "ok": true,
+          "gas": 313660
+        },
+        {
+          "name": "test_exec_coSigFromOtherKey_reverts",
+          "ok": true,
+          "gas": 237760
+        },
+        {
+          "name": "test_exec_malformedSuffix_reverts",
+          "ok": true,
+          "gas": 102969
+        },
+        {
+          "name": "test_exec_replayAfterNonceReset_reverts",
+          "ok": true,
+          "gas": 481664
+        },
+        {
+          "name": "test_exec_twoTransactionsInARow",
+          "ok": true,
+          "gas": 697903
+        },
+        {
+          "name": "test_exec_withValidCoSig_movesFunds",
+          "ok": true,
+          "gas": 406930
+        },
+        {
+          "name": "test_exec_withoutCoSig_reverts",
+          "ok": true,
+          "gas": 75790
+        },
+        {
+          "name": "test_interfaceIds",
+          "ok": true,
+          "gas": 27709
+        },
+        {
+          "name": "test_onlyTheSafeMayCallTheHooks",
+          "ok": true,
+          "gas": 183752
+        },
+        {
+          "name": "test_removingTheGuard_needsCoSigToo",
+          "ok": true,
+          "gas": 397464
+        }
+      ]
+    },
+    {
       "name": "MLDSA44VerifierTest",
       "file": "test/MLDSA44Verifier.t.sol",
       "passed": 18,
@@ -470,13 +780,13 @@
         {
           "name": "testFuzz_rejectsBitFlips",
           "ok": true,
-          "gas": 20238414,
+          "gas": 20238733,
           "fuzzRuns": 24
         },
         {
           "name": "testFuzz_rejectsMessageBitFlips",
           "ok": true,
-          "gas": 20140591,
+          "gas": 20140633,
           "fuzzRuns": 16
         },
         {
@@ -562,6 +872,19 @@
       ]
     },
     {
+      "name": "SafeGuardForkTest",
+      "file": "test/SafeGuardFork.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_realSafe141_withLatchGuard",
+          "ok": true,
+          "gas": 50616813
+        }
+      ]
+    },
+    {
       "name": "SLHDSASha2128sVerifierTest",
       "file": "test/SLHDSASha2128sVerifier.t.sol",
       "passed": 6,
@@ -570,7 +893,7 @@
         {
           "name": "testFuzz_rejectsBitFlips",
           "ok": true,
-          "gas": 5220151,
+          "gas": 5237628,
           "fuzzRuns": 32
         },
         {
@@ -641,11 +964,32 @@
       "contract": "LatchControllerFactory",
       "runtimeBytes": 1516,
       "initBytes": 7763
+    },
+    {
+      "contract": "LatchControllerV2",
+      "runtimeBytes": 7424,
+      "initBytes": 7597
+    },
+    {
+      "contract": "LatchControllerV2Factory",
+      "runtimeBytes": 1516,
+      "initBytes": 9367
+    },
+    {
+      "contract": "LatchSafeGuard",
+      "runtimeBytes": 3611,
+      "initBytes": 4822
+    },
+    {
+      "contract": "LatchBatchVerifier",
+      "runtimeBytes": 2070,
+      "initBytes": 2278
     }
   ],
   "limitations": [
     "Not independently audited. Treat as testnet software.",
-    "Verifiers are tested against @noble/post-quantum signatures and tampered variants, not against the official NIST ACVP vectors.",
+    "Verifiers are tested against @noble/post-quantum signatures, tampered variants, and the NIST ACVP sigVer vectors for the way Latch signs (ML-DSA-44 and SLH-DSA-SHA2-128s, external interface, pure mode: 15 + 14 cases, all matching NIST's expected result). The ACVP groups for the internal interface, pre-hash and external mu do not apply to Latch and are not run. Passing test vectors is not a CAVP or CMVP validation.",
+    "LatchControllerV2, LatchSafeGuard and LatchBatchVerifier are newer than the deployed v1 contracts and are tested in Foundry (the Safe guard also against the real Safe v1.4.1 on a Robinhood Chain testnet fork). A Safe guard can freeze a Safe if its ML-DSA key is lost.",
     "Post-quantum verification costs millions of gas (see the table); creating an account costs about 11M gas once because it stores the expanded key.",
     "The daily limit counts native ETH only; ERC-20 transfers are not limited.",
     "Rotating a controller key does not cancel operations already queued; cancel them explicitly.",

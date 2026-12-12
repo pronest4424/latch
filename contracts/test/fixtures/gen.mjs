@@ -201,5 +201,88 @@ const callsJson = (calls) => calls.map((c) => ({ target: c.target, value: c.valu
     cancelB: cstep(2n, 2, idB),
     opC: { target: CONTROLLER, value: '0', data: dataC, salt: saltC, ...cstep(3n, 1, idC) },
   };
-  write('scenarios.json', { account, hybrid, controller });
+  // --- controller v2: install a cold key (queued op, nonce 0), then a break-glass pause of PAUSABLE (bg nonce 0)
+  const CONTROLLER2 = getAddress('0x000000000000000000000000000000000000c0d2');
+  const PAUSABLE = getAddress('0x0000000000000000000000000000000000009a05');
+  const hot = mlKey('controller-v2-hot');
+  const cold = mlKey('controller-v2-cold');
+  const dataCold = encCall('setColdKey(bytes)', ['bytes'], [hex(cold.publicKey)]);
+  const saltCold = '0x' + '00'.repeat(31) + '01';
+  const idCold = opId(CONTROLLER2, 0n, dataCold, saltCold);
+  const dCold = keccak256(
+    encodeAbiParameters(
+      [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }, { type: 'uint256' }, { type: 'uint8' }, { type: 'bytes32' }],
+      [TAG_CONTROLLER, CHAIN_ID, CONTROLLER2, 0n, 1, idCold],
+    ),
+  );
+  const dPause = keccak256(
+    encodeAbiParameters(
+      [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }, { type: 'uint256' }, { type: 'uint8' }, { type: 'address' }],
+      [TAG_CONTROLLER, CHAIN_ID, CONTROLLER2, 0n, 3, PAUSABLE],
+    ),
+  );
+  const breakGlass = {
+    controller: CONTROLLER2, pausable: PAUSABLE, hotPk: hex(hot.publicKey), coldPk: hex(cold.publicKey),
+    setCold: { data: dataCold, salt: saltCold, opId: idCold, digest: dCold, sig: hex(signM(bytesOf(dCold), hot.secretKey, CTX)) },
+    pause: { digest: dPause, coldSig: hex(signM(bytesOf(dPause), cold.secretKey, CTX)), hotSig: hex(signM(bytesOf(dPause), hot.secretKey, CTX)) },
+  };
+
+  // --- Safe guard: one Safe transaction (1 ETH to BEEF at Safe nonce 0) co-signed for EXECUTOR
+  const SAFE = getAddress('0x0000000000000000000000000000000000005afe');
+  const GUARD = getAddress('0x0000000000000000000000000000000000009a4d');
+  const EXECUTOR = getAddress('0x000000000000000000000000000000000000e0a1');
+  const ZERO = getAddress('0x0000000000000000000000000000000000000000');
+  const TAG_SAFE_GUARD = keccak256(stringToHex('latch.safe.guard.v1'));
+  const kg = mlKey('safe-guard');
+  // MockSafe.getTransactionHash (test/utils/Mocks.sol)
+  const safeTxHash = keccak256(
+    encodeAbiParameters(
+      ['address', 'address', 'uint256', 'bytes32', 'uint8', 'uint256', 'uint256', 'uint256', 'address', 'address', 'uint256'].map((type) => ({ type })),
+      [SAFE, BEEF, ETH, keccak256('0x'), 0, 0n, 0n, 0n, ZERO, ZERO, 0n],
+    ),
+  );
+  const inner = keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'address' }], [safeTxHash, EXECUTOR]));
+  const dGuard = keccak256(
+    encodeAbiParameters(
+      [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }, { type: 'address' }, { type: 'uint256' }, { type: 'bytes32' }],
+      [TAG_SAFE_GUARD, CHAIN_ID, GUARD, SAFE, 0n, inner],
+    ),
+  );
+  const safeGuard = {
+    safe: SAFE, guard: GUARD, executor: EXECUTOR, to: BEEF, value: ETH.toString(), pk: hex(kg.publicKey),
+    tag: TAG_SAFE_GUARD, safeTxHash, digest: dGuard, sig: hex(signM(bytesOf(dGuard), kg.secretKey, CTX)),
+  };
+  // --- real Safe v1.4.1 on a Robinhood Chain testnet fork (test/SafeGuardFork.t.sol): setGuard runs at Safe
+  //     nonce 0 without a guard, then a 1 ETH transfer at nonce 1 is co-signed. safeTxHash is Safe's EIP-712 hash.
+  const FORK_CHAIN_ID = 46630n;
+  const FORK_SAFE = getAddress('0x0000000000000000000000000000000000005af4');
+  const FORK_GUARD = getAddress('0x0000000000000000000000000000000000009a4e');
+  const kf = mlKey('safe-guard-fork');
+  const domain = keccak256(
+    encodeAbiParameters([{ type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }], [
+      keccak256(stringToHex('EIP712Domain(uint256 chainId,address verifyingContract)')), FORK_CHAIN_ID, FORK_SAFE,
+    ]),
+  );
+  const structHash = keccak256(
+    encodeAbiParameters(
+      ['bytes32', 'address', 'uint256', 'bytes32', 'uint8', 'uint256', 'uint256', 'uint256', 'address', 'address', 'uint256'].map((type) => ({ type })),
+      [
+        keccak256(stringToHex('SafeTx(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,uint256 nonce)')),
+        BEEF, ETH, keccak256('0x'), 0, 0n, 0n, 0n, ZERO, ZERO, 1n,
+      ],
+    ),
+  );
+  const forkTxHash = keccak256(`0x1901${domain.slice(2)}${structHash.slice(2)}`);
+  const forkInner = keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'address' }], [forkTxHash, EXECUTOR]));
+  const dFork = keccak256(
+    encodeAbiParameters(
+      [{ type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }, { type: 'address' }, { type: 'uint256' }, { type: 'bytes32' }],
+      [TAG_SAFE_GUARD, FORK_CHAIN_ID, FORK_GUARD, FORK_SAFE, 1n, forkInner],
+    ),
+  );
+  const safeFork = {
+    chainId: Number(FORK_CHAIN_ID), safe: FORK_SAFE, guard: FORK_GUARD, executor: EXECUTOR, to: BEEF, value: ETH.toString(),
+    pk: hex(kf.publicKey), safeTxHash: forkTxHash, digest: dFork, sig: hex(signM(bytesOf(dFork), kf.secretKey, CTX)),
+  };
+  write('scenarios.json', { account, hybrid, controller, breakGlass, safeGuard, safeFork });
 }

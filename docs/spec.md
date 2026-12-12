@@ -93,6 +93,46 @@ digest = keccak256(abi.encode(
   queued op on `target == address(controller)` (so it waits the current delay too).
 - The controller becomes `owner` / `DEFAULT_ADMIN_ROLE` / ProxyAdmin owner of the contracts it protects.
 
+### Break-glass pause (`LatchControllerV2`)
+
+`LatchControllerV2` is `LatchController` plus a cold ML-DSA-44 key (off until set with the self op
+`setColdKey(pk)`; empty bytes clears it; the main key is refused). The cold key can only make the controller call
+`pause()` (`0x8456cb59`, no arguments, no value) on a target, without the timelock:
+
+```
+digest = keccak256(abi.encode(
+    TAG_CONTROLLER,     // keccak256("latch.controller.v1"), same tag as v1
+    block.chainid,
+    address(controller),
+    breakGlassNonce,    // uint256, separate from the queue/cancel nonce
+    uint8(3),           // ACTION_BREAK_GLASS_PAUSE
+    target              // address
+))
+```
+
+- `breakGlassPause(target, coldSig)` — anyone may submit. Reverts if the target has no code or its `pause()` reverts;
+  the nonce only advances on success. Emits `BreakGlassPauseExecuted(target, nonce, digest)`.
+- Storage is appended after v1's; v1 is unchanged.
+
+### Safe guard (`LatchSafeGuard`)
+
+A Safe v1.3/v1.4 transaction guard bound to one Safe and one ML-DSA-44 key (fixed at construction):
+
+```
+inner  = keccak256(abi.encode(safeTxHash, executor))   // executor = msg.sender of execTransaction
+digest = keccak256(abi.encode(
+    keccak256("latch.safe.guard.v1"),
+    block.chainid,
+    address(guard),
+    address(safe),
+    safeNonce,          // the nonce the Safe transaction uses
+    inner
+))
+signatures = ownerSignatures || abi.encode(mldsaSig)  // 0x20 || 2420 || sig || 12 zero bytes
+```
+
+Each digest is accepted once. Removing the guard is itself a guarded Safe transaction.
+
 ### Human check: 10-word fingerprint
 
 `fingerprint(digest)` = the first 110 bits of the 32-byte digest, split into ten 11-bit numbers, each an index

@@ -20,9 +20,14 @@ src/
   LatchAccount.sol                       ML-DSA account
   LatchHybridAccount.sol                 ML-DSA AND SLH-DSA account
   LatchController.sol                    timelocked admin controller (queue / execute / cancel)
-  LatchAccountFactory.sol, LatchHybridFactory.sol, LatchControllerFactory.sol   CREATE2 + ERC-1167 proxies
-  interfaces/IVerifiers.sol, utils/SSTORE2.sol, utils/MinimalProxy.sol
+  LatchControllerV2.sol                  v1 + cold key break-glass pause (only pause(), no timelock); not deployed yet
+  LatchSafeGuard.sol                     Safe v1.3/v1.4 guard: ML-DSA-44 co-signature on every Safe tx; not deployed
+  LatchBatchVerifier.sol                 several ML-DSA / hybrid signatures in one call, stops at the first bad one
+  LatchAccountFactory.sol, LatchHybridFactory.sol, LatchControllerFactory.sol, LatchControllerV2Factory.sol
+                                         CREATE2 + ERC-1167 proxies
+  interfaces/IVerifiers.sol, interfaces/ISafe.sol, utils/SSTORE2.sol, utils/MinimalProxy.sol
 script/Deploy.s.sol                      deploys both verifiers + 3 factories, writes deployments/<chainid>.json
+script/DeployV2.s.sol                    adds LatchBatchVerifier + LatchControllerV2Factory, writes <chainid>-v2.json
 test/                                    forge tests (see below); test/fixtures/gen.mjs makes the noble fixtures
 tools/gen-mldsa-tables.mjs               regenerates the unrolled Keccak rounds, round constants and zeta table
 ```
@@ -33,7 +38,9 @@ tools/gen-mldsa-tables.mjs               regenerates the unrolled Keccak rounds,
 export PATH="$HOME/.foundry/bin:$PATH"     # Foundry 1.8.x
 cd contracts
 forge build --sizes
-forge test                                 # 86 tests
+forge test                                 # 138 tests (the Safe fork test is skipped without LATCH_TESTNET_RPC)
+forge test --mc ACVP -vv                   # NIST ACVP sigVer vectors (fixtures from scripts/acvp-fetch.mjs)
+LATCH_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com forge test --mc SafeGuardFork -vv   # real Safe v1.4.1
 forge test --mc GasBench -vv               # prints the gas table below
 node test/fixtures/gen.mjs                 # (optional) regenerate fixtures; deterministic, needs repo-root node_modules
 ```
@@ -135,9 +142,10 @@ Per-key data blob (SSTORE2): 1 + 1,312 + 15,424 = 16,737 bytes.
 
 ## Known limitations
 
-- Not audited; the verifiers are hand-written from FIPS 204 / FIPS 205 and cross-checked only against
-  `@noble/post-quantum` (19 ML-DSA and 3 SLH-DSA vectors plus tamper / fuzz tests). No official NIST ACVP vectors
-  are run here.
+- Not audited; the verifiers are hand-written from FIPS 204 / FIPS 205 and cross-checked against
+  `@noble/post-quantum` (19 ML-DSA and 3 SLH-DSA vectors plus tamper / fuzz tests) and against the NIST ACVP sigVer
+  vectors for the external interface in pure mode (15 ML-DSA-44 and 14 SLH-DSA-SHA2-128s cases, `test/ACVP.t.sol`).
+  The internal-interface, pre-hash and external-mu ACVP groups do not apply and are not run.
 - Not constant-time (irrelevant for verification of public data, noted for completeness).
 - Gas: ~2.5M per ML-DSA check and ~11M per account creation are fine on an L2 but expensive on L1.
   Plain `verify` (~9.3M) exists for one-off checks; Keccak in the EVM dominates it.
