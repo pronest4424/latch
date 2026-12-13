@@ -199,7 +199,7 @@ function ReinspectNote({ target, network }: { target: string; network: NetworkNa
     setBusy(true);
     setErr("");
     try {
-      const res = await fetch("/api/inspections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: target, network }) });
+      const res = await fetch("/api/inspections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: target, network, fresh: true }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error ?? `HTTP ${res.status}`);
       router.push(`/console/inspections/${d.id}`);

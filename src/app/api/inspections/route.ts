@@ -12,11 +12,11 @@ export function GET() {
 export async function POST(req: Request) {
   const limited = rateLimit(req, "inspect", 30, 10 * 60_000);
   if (limited) return limited;
-  const body = (await req.json().catch(() => ({}))) as { address?: string; network?: string };
+  const body = (await req.json().catch(() => ({}))) as { address?: string; network?: string; fresh?: boolean };
   const address = (body.address ?? "").trim();
   if (!isAddress(address)) return Response.json({ error: "Give a contract or wallet address (0x followed by 40 hex characters)." }, { status: 400 });
   try {
-    return Response.json(await runInspection(body.network === "testnet" ? "testnet" : "mainnet", address));
+    return Response.json(await runInspection(body.network === "testnet" ? "testnet" : "mainnet", address, { fresh: body.fresh === true }));
   } catch (e) {
     return Response.json({ error: `Could not read the chain: ${(e as Error).message.split("\n")[0]}` }, { status: 502 });
   }

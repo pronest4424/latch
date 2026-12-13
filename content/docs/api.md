@@ -79,7 +79,8 @@ curl -X POST https://<site>/api/inspections \
   `testnet` means mainnet).
 - Limit: 30 requests per 10 minutes per IP.
 - If the same address on the same network was inspected in the last minute, you get that report back instead of a
-  new chain read.
+  new chain read. Send `"fresh": true` to read the chain again anyway, for example right after a handover
+  transaction is confirmed (the migration plan's Re-inspect now does this).
 
 The report has `id`, `network`, `chainId`, `target`, `checkedAt`, `block`, `nodes` (each with `address`, `kind`,
 `label`, `exposure`, `detail`, and for EOAs `txCount`), `edges` (`from`, `to`, `power`), `findings` (`level` of

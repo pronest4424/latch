@@ -9,11 +9,16 @@ export type StoredInspection = InspectResult & { id: string };
 
 const ecdsaPaths = (r: InspectResult) => r.nodes.filter((n) => n.kind === "eoa").length;
 
-/** Runs a fresh inspection, unless the same address was inspected in the last minute. */
-export async function runInspection(network: NetworkName, address: string): Promise<StoredInspection> {
+/**
+ * Runs a fresh inspection, unless the same address was inspected in the last minute. `fresh` skips that reuse,
+ * for a re-read right after a confirmed handover (the API rate limit still applies).
+ */
+export async function runInspection(network: NetworkName, address: string, opts: { fresh?: boolean } = {}): Promise<StoredInspection> {
   const db = getDb();
   const addr = getAddress(address);
-  const recent = db
+  const recent = opts.fresh
+    ? undefined
+    : db
     .prepare("SELECT id, result FROM inspections WHERE network = ? AND address = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1")
     .get(network, addr, new Date(Date.now() - 60_000).toISOString()) as { id: string; result: string } | undefined;
   if (recent) return { ...(JSON.parse(recent.result) as InspectResult), id: recent.id };
