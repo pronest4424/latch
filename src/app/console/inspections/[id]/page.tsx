@@ -189,7 +189,7 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
 
       {migratable && <MigrationPlanPanel target={r.target} network={r.network} suggested={controllerInGraph} />}
 
-      <BadgeEmbed site={BRAND.domain.replace(/\/+$/, "")} address={r.target} network={r.network} className="mt-6" />
+      <BadgeEmbed site={BRAND.domain.replace(/\/+$/, "")} address={r.target} network={r.network} reportId={r.id} className="mt-6" />
     </>
   );
 }

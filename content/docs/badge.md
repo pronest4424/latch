@@ -32,7 +32,7 @@ The badge describes who holds the keys. It is not a security rating, it does not
 
 ## How fresh it is
 
-A report of the same address up to an hour old is reused. Otherwise the server inspects the address when the badge is requested, at most 20 fresh inspections per 10 minutes per IP address; past that the badge says "busy, try again later" until a report exists. The image may be cached for 10 minutes by browsers and CDNs. To refresh it at once, re-inspect the address from its report page.
+A report of the same address up to an hour old is reused. Otherwise the server inspects the address when the badge is requested, at most 20 fresh inspections per 10 minutes per IP address; past that the badge says "busy, try again later" until a report exists. The image may be cached for 10 minutes by browsers and CDNs, so after you re-inspect, a README can show the previous badge for up to 10 minutes. The report page's preview is that report's own badge (`/badge/<address>.svg?report=<id>`, which never changes), so it matches the report at once.
 
 ## Embed it
 
