@@ -1,9 +1,17 @@
 {
   "chainId": "46630",
   "wallet": "0x872F1522feD80e041caC56abF2b2166D5AC96121",
-  "ownable": "0xE4058f0d80B806777392c0b7682FF54aeB141054",
-  "ownableTx": "0xf5a5a21e0155df02cc8bcfb731d5febde9a301fe15605a93a50be969a229b8ac",
+  "ownable": "0xB9256370A95d3729C2C7F88F539a3Ca550bbB914",
+  "ownableTx": "0xd873a093af861ea1fe9a7bb4d1c3d410ef43e71dc35dd45412c20a45ad010a29",
   "safe": "0x155813B3e4Fb1b5BDa79F4b756BE863Ec895A1a1",
   "guard": "0x8FC539cb6afB66A7BD28010451Db612151D0bF12",
-  "guardTx": "0x71e8851875204af008af2a4a182cc239aec1524735c47cfa441ac6b5437b0716"
+  "guardTx": "0x71e8851875204af008af2a4a182cc239aec1524735c47cfa441ac6b5437b0716",
+  "recorded": {
+    "note": "Transactions shown in the proof videos (2026-12-13). Testnet only; the demo wallet is a throwaway key.",
+    "migrationTransferOwnership": "0xb3018128d7b67a814ad33b9ec2908278d2301381a7b4703f34ce452cb6a0e6a7",
+    "watchtowerQueued": "0x24d6163e1b343d35fe0087f33e46fa19d8e285dfb3710c107993033b7b231682",
+    "safeGuardRefused": "0xa5bceef73e394dda2da90db7ac523db3cb01bd49a4f1431059b12416e34b2a90",
+    "safeGuardExecuted": "0xb5648bf6f5beb73aca9dc9c04c42c7b39a22bc25557dbdfa844d5c2202c05f5b",
+    "controller": "0x7F3555157489237c6DDe732D0bB85413ca869865"
+  }
 }
