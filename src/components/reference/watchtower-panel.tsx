@@ -34,8 +34,12 @@ type RecentEvent = {
   deliveries: { channel: "webhook" | "telegram"; status: DeliveryStatus; attempts: number; lastError: string | null; deliveredAt: string | null; nextAttemptAt: string | null }[];
 };
 type Data = { wallet: Address; telegram: boolean; limits: { subscriptionsPerWallet: number }; subscriptions: Subscription[]; recent: RecentEvent[] };
+type InboxItem = { id: number; receivedAt: string; sentAt: string; deliveryId: string; subscriptionId: string; payload: Record<string, unknown> };
+type Inbox = { id: string; url: string; createdAt: string; items: InboxItem[] };
+type InboxData = { limits: { perWallet: number; keepItems: number; keepDays: number }; inboxes: Inbox[] };
 
 const when = (iso: string | null) => (iso ? new Date(iso).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "");
+const clock = (iso: string | null | undefined) => (iso ? new Date(iso).toISOString().slice(11, 19) + " UTC" : "");
 
 // One line per event name (accounts and controllers both emit "Executed").
 const EVENT_CHOICES = WATCH_EVENT_NAMES.map((name) => {
@@ -47,6 +51,12 @@ export function WatchtowerPanel() {
   const [data, setData] = useState<Data | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [loadErr, setLoadErr] = useState("");
+  const [inboxes, setInboxes] = useState<InboxData | null>(null);
+
+  const refreshInboxes = useCallback(async () => {
+    const r = await api<InboxData>("/api/watchtower/inboxes").catch(() => null);
+    if (r?.status === 200) setInboxes(r.body);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -59,12 +69,13 @@ export function WatchtowerPanel() {
       } else {
         setSignedOut(false);
         setData(r.body);
+        void refreshInboxes();
       }
       setLoadErr("");
     } catch (e) {
       setLoadErr((e as Error).message);
     }
-  }, []);
+  }, [refreshInboxes]);
 
   useEffect(() => {
     const t = setTimeout(refresh, 0);
@@ -77,6 +88,14 @@ export function WatchtowerPanel() {
     const t = setInterval(() => document.visibilityState === "visible" && refresh(), 30_000);
     return () => clearInterval(t);
   }, [data, refresh]);
+
+  // A test inbox shows alerts as they arrive: check it every 3 s while the page is in view.
+  const hasInbox = !!inboxes?.inboxes.length;
+  useEffect(() => {
+    if (!data || !hasInbox) return;
+    const t = setInterval(() => document.visibilityState === "visible" && refreshInboxes(), 3_000);
+    return () => clearInterval(t);
+  }, [data, hasInbox, refreshInboxes]);
 
   if (loadErr) return <Note tone="error">Could not load the watchtower: {loadErr}</Note>;
   if (!data && !signedOut) return <p className="text-paper-dim">Loading…</p>;
@@ -93,12 +112,13 @@ export function WatchtowerPanel() {
     <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
       <div className="min-w-0 space-y-6">
         <Subscriptions data={data} onChange={refresh} />
+        <TestInbox data={inboxes} onChange={refreshInboxes} />
         <Recent data={data} />
       </div>
       {/* On a phone the sign-in and the form come first; on wide screens they sit on the right. */}
       <div className="order-first min-w-0 space-y-6 lg:order-none">
         <WalletSignInPanel session={{ wallet: data.wallet }} onChange={refresh} />
-        <CreateForm data={data} onDone={refresh} />
+        <CreateForm data={data} onDone={refresh} inboxUrl={inboxes?.inboxes[0]?.url ?? null} />
       </div>
     </div>
   );
@@ -111,6 +131,7 @@ function HowItWorks() {
         <li>An alert when a contract you watch emits a Latch event: a queued or executed change, a key rotation, a recovery, a break-glass pause, a Safe guard co-signature.</li>
         <li>To a webhook (https, signed with a secret only you get) and, where the server has a bot, to a Telegram chat.</li>
         <li>From the moment you subscribe. The server reads the chain every 30 seconds and retries a failed alert up to 8 times.</li>
+        <li>No receiver yet? After signing in, make a test inbox: a webhook URL on this site that shows each alert as it arrives.</li>
         <li>Free, up to 10 subscriptions per signed-in wallet.</li>
       </ul>
       <p className="mt-3 text-sm text-paper-dim">
@@ -261,7 +282,7 @@ function Recent({ data }: { data: Data }) {
   );
 }
 
-function CreateForm({ data, onDone }: { data: Data; onDone: () => Promise<void> }) {
+function CreateForm({ data, onDone, inboxUrl }: { data: Data; onDone: () => Promise<void>; inboxUrl: string | null }) {
   const storeNetwork = useStore((s) => s.network);
   const [network, setNetwork] = useState<NetworkName | "">("");
   const [address, setAddress] = useState("");
@@ -310,6 +331,11 @@ function CreateForm({ data, onDone }: { data: Data; onDone: () => Promise<void> 
         <Field label="Webhook URL" hint="https on port 443, a public host. Each alert is a signed JSON POST.">
           <Input className="font-mono text-sm" placeholder="https://example.com/hooks/latch" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} />
         </Field>
+        {inboxUrl && webhookUrl !== inboxUrl && (
+          <button type="button" className="-mt-2 text-sm text-paper-dim underline underline-offset-4 hover:text-paper" onClick={() => setWebhookUrl(inboxUrl)}>
+            Use my test inbox
+          </button>
+        )}
         <Field
           label="Telegram chat id"
           hint={data.telegram ? "Start a chat with the site's bot first. Groups start with -100." : "Telegram alerts are not set up on this server."}
@@ -365,5 +391,135 @@ function CreateForm({ data, onDone }: { data: Data; onDone: () => Promise<void> 
         </div>
       )}
     </Panel>
+  );
+}
+
+function TestInbox({ data, onChange }: { data: InboxData | null; onChange: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!data) return null;
+
+  async function create() {
+    setBusy(true);
+    setErr("");
+    const r = await api("/api/watchtower/inboxes", { method: "POST" });
+    setBusy(false);
+    if (r.status !== 201) setErr(r.body.error ?? `HTTP ${r.status}`);
+    await onChange();
+  }
+  async function remove(id: string) {
+    if (!confirm("Remove this test inbox and the alerts it kept? Subscriptions that send to it will then fail to deliver.")) return;
+    await api(`/api/watchtower/inboxes/${id}`, { method: "DELETE" });
+    await onChange();
+  }
+
+  return (
+    <Panel title="Test inbox" note={`Signed alerts only · newest ${data.limits.keepItems}, ${data.limits.keepDays} days`}>
+      {data.inboxes.length === 0 ? (
+        <div className="space-y-3 text-sm">
+          <p className="text-paper-dim">
+            No receiver yet? A test inbox is a webhook URL on this site. Point a subscription at it and every alert shows up here as it arrives, with its exact JSON.
+            It keeps an alert only when the x-latch-signature matches one of your subscriptions.
+          </p>
+          <Button variant="line" size="sm" onClick={create} disabled={busy}>
+            {busy ? "Making it…" : "Make a test inbox"}
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {data.inboxes.map((b) => (
+            <div key={b.id} className="space-y-3">
+              <div className="flex items-start gap-3 border border-line bg-prussian-ink/60 px-3 py-2">
+                <code className="hex min-w-0 flex-1 break-all text-paper">{b.url}</code>
+                <Copy text={b.url} />
+              </div>
+              {b.items.length === 0 ? (
+                <p className="text-sm text-paper-dim">Waiting for the first alert. Use this URL as the webhook of a subscription; the watchtower reads the chain every 30 seconds.</p>
+              ) : (
+                <ul className="divide-y divide-line border-y border-line">
+                  {b.items.map((it) => (
+                    <InboxRow key={it.id} item={it} fresh={now - Date.parse(it.receivedAt) < 20_000} />
+                  ))}
+                </ul>
+              )}
+              <button type="button" className="text-sm text-paper-dim underline-offset-4 hover:text-paper hover:underline" onClick={() => remove(b.id)}>
+                Remove this inbox
+              </button>
+            </div>
+          ))}
+          {data.inboxes.length < data.limits.perWallet && (
+            <Button variant="ghost" size="sm" onClick={create} disabled={busy}>
+              {busy ? "Making it…" : "Another test inbox"}
+            </Button>
+          )}
+        </div>
+      )}
+      {err && (
+        <div className="mt-3">
+          <Note tone="error">{err}</Note>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function InboxRow({ item, fresh }: { item: InboxItem; fresh: boolean }) {
+  const p = item.payload as {
+    event?: string;
+    network?: NetworkName;
+    chainId?: number;
+    address?: Address;
+    txHash?: string;
+    blockNumber?: string;
+    explorerUrl?: string;
+    observedAt?: string;
+    args?: Record<string, unknown>;
+  };
+  const net = p.network === "mainnet" ? "mainnet" : "testnet";
+  return (
+    <li className={`py-3 text-sm transition-colors duration-700 ${fresh ? "bg-[var(--sodium)]/10" : ""}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="flex flex-wrap items-baseline gap-2">
+          <span className="font-semibold">{p.event ?? "alert"}</span>
+          <span className="text-xs text-paper-dim">
+            {net} · chain {p.chainId}
+          </span>
+          {fresh && <Mark tone="pq">Just arrived</Mark>}
+        </span>
+        <span className="text-paper-dim tabular-nums">received {clock(item.receivedAt)}</span>
+      </div>
+      <div className="mt-2 grid gap-x-3 gap-y-0.5 sm:grid-cols-[auto_1fr]">
+        <span className="text-paper-dim">Contract</span>
+        {p.address ? <Hex value={p.address} chars={8} href={explorer(net, "address", p.address)} /> : <span />}
+        <span className="text-paper-dim">Transaction</span>
+        <span className="flex flex-wrap items-baseline gap-2">
+          {p.txHash && <Hex value={p.txHash} chars={8} href={p.explorerUrl ?? explorer(net, "tx", p.txHash)} />}
+          <span className="text-paper-dim">block {p.blockNumber}</span>
+        </span>
+        <span className="text-paper-dim">Signature</span>
+        <span className="flex flex-wrap items-center gap-2">
+          <Mark tone="ok">Valid</Mark>
+          <span className="text-xs text-paper-dim">
+            HMAC-SHA256 of the body, delivery {item.deliveryId}, sent {clock(item.sentAt)}
+          </span>
+        </span>
+      </div>
+      {p.args && Object.keys(p.args).length > 0 && (
+        <p className="mt-1 break-all text-xs text-paper-dim">
+          {Object.entries(p.args)
+            .map(([k, v]) => `${k} ${argText(v)}`)
+            .join(" · ")}
+        </p>
+      )}
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-paper-dim">JSON as delivered</summary>
+        <pre className="mt-1 max-h-64 overflow-auto border border-line bg-prussian-ink/60 p-2 text-xs">{JSON.stringify(item.payload, null, 2)}</pre>
+      </details>
+    </li>
   );
 }

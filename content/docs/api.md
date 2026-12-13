@@ -38,6 +38,10 @@ Base URL: the site's own origin, for example `https://<site>/api/...`.
 | `POST /api/watchtower/subscriptions` | *Sign-in.* Subscribe to a contract's events; answers the webhook signing secret once |
 | `PATCH /api/watchtower/subscriptions/{id}` | *Sign-in.* Pause or resume: `{ "active": false }` |
 | `DELETE /api/watchtower/subscriptions/{id}` | *Sign-in.* Remove a subscription and its delivery history |
+| `GET /api/watchtower/inboxes` | *Sign-in.* Your watchtower test inboxes, each with its newest alerts |
+| `POST /api/watchtower/inboxes` | *Sign-in.* Make a test inbox: a webhook URL on this site |
+| `DELETE /api/watchtower/inboxes/{id}` | *Sign-in.* Remove a test inbox and the alerts it kept |
+| `POST /api/watchtower/inbox/{id}` | Test inbox receiver: stores an alert only when its `x-latch-signature` matches one of the owner's subscriptions |
 | `POST /api/watchtower/tick` | One watchtower pass, for an outside scheduler; needs the server's tick secret |
 | `GET /api/hey/builder?address=0x…` | HEY Research Lab's builder record for a Robinhood Chain mainnet contract, `{ card }`, `card` is null when HEY has none; see [inspector](/docs/inspector#builder-record-from-hey) |
 | `GET /llms.txt` | A plain-text summary for AI agents |
@@ -116,6 +120,12 @@ answers 201 with `{ subscription, webhookSecret }`. The secret is in that answer
 `id`, `network`, `address`, `active`, `events`, `webhook` (`origin` and a short `hint`, never the full URL),
 `telegram`, `createdAt`, `updatedAt` and `deliveries` (counts). Limits: 10 subscriptions per wallet, 20 new ones per 10
 minutes per IP. The payload a webhook receives and how to check its signature are in [watchtower](/docs/watchtower#webhooks).
+
+A [test inbox](/docs/watchtower#test-inbox) answers `GET /api/watchtower/inboxes` with `{ limits, inboxes }`, each
+inbox with `id`, `url`, `createdAt` and `items` (newest first: `receivedAt`, `sentAt`, `deliveryId`,
+`subscriptionId` and the delivered `payload`). Its receiver, `POST /api/watchtower/inbox/{id}`, answers 200 for an
+alert signed with the secret of one of the owner's subscriptions that sends to it, and 401 otherwise. Limits: 3 inboxes
+per wallet, 50 alerts kept per inbox for 7 days, 16 KiB per alert, 120 posts per minute per IP.
 
 `POST /api/watchtower/tick` is for the server's operator: it answers 404 unless `WATCHTOWER_TICK_SECRET` is set, and 403
 unless the request sends it in `x-latch-tick-secret` (or `Authorization: Bearer ...`).

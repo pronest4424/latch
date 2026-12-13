@@ -1,10 +1,15 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 import { Button, Copy, Field, Hex, Input, Mark, Note, Panel } from "@/components/ui";
-import type { MigrationPlan, StepSimulation } from "@/lib/inspect/migration";
+import { WalletButton } from "@/components/wallet-button";
+import { relay, useWallet } from "@/lib/client/wallet";
+import type { MigrationPlan, MigrationStep, StepSimulation } from "@/lib/inspect/migration";
 import { explorer, type NetworkName } from "@/lib/latch/chains";
 import { cx } from "./cx";
+
+type SendState = { busy: true } | { hash: string; block: string } | { error: string };
 
 const OWNER_KIND: Record<MigrationPlan["newOwnerKind"], string> = {
   "latch-controller": "Latch controller",
@@ -22,6 +27,7 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<{ plan: MigrationPlan; simulation: StepSimulation[] | null } | null>(null);
+  const [sent, setSent] = useState<Record<string, SendState>>({});
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
@@ -38,6 +44,7 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error ?? `HTTP ${res.status}`);
       setResult(d);
+      setSent({});
     } catch (e) {
       setResult(null);
       setErr((e as Error).message);
@@ -52,7 +59,7 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
     <Panel title="Migration plan" note="Read from the chain; you sign and send" className="mt-6" id="migration">
       <p className="max-w-3xl text-sm text-paper-dim">
         Give the address that should take over, normally your Latch controller on {network}. The plan reads who holds each admin power right now and encodes
-        the calls that hand it over. Nothing is signed or sent here.
+        the calls that hand it over. Nothing is sent until you press Send on a step, from the wallet that holds that key.
       </p>
       <form onSubmit={run} className="mt-3 flex flex-wrap items-end gap-3">
         <Field label="New owner" className="min-w-0 flex-1 basis-72">
@@ -113,6 +120,9 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
                       </span>
                     </div>
                     {r && <p className={cx("mt-1 text-xs", r.ok === false ? "text-signal" : "text-paper-dim")}>{r.note}</p>}
+                    {s.fromKind === "eoa" && s.from && (
+                      <SendStep step={s} network={network} state={sent[s.key]} onState={(v) => setSent((m) => ({ ...m, [s.key]: v }))} />
+                    )}
                     {s.commands?.map((c) => (
                       <div key={c} className="mt-2 flex items-start gap-3 border border-line bg-prussian-ink/60 px-3 py-2">
                         <code className="hex min-w-0 flex-1 break-all text-paper">{c}</code>
@@ -124,6 +134,7 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
               })}
             </ol>
           )}
+          {Object.values(sent).some((v) => "hash" in v) && <ReinspectNote target={target} network={network} />}
           {result.simulation && (
             <p className="text-sm text-paper-dim">
               The simulation is advisory. Each call runs alone with eth_call from its sender against block {result.plan.block}; it does not run the steps in order, and
@@ -133,5 +144,78 @@ export function MigrationPlanPanel({ target, network, suggested }: { target: str
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Sends one handover call from the connected wallet, when that wallet is the step's sender (an ECDSA key). */
+function SendStep({ step, network, state, onState }: { step: MigrationStep; network: NetworkName; state?: SendState; onState: (s: SendState) => void }) {
+  const w = useWallet();
+  const from = getAddress(step.from!);
+  if (state && "hash" in state)
+    return (
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <Mark tone="ok">Confirmed</Mark>
+        <span className="text-paper-dim">block {state.block} · tx</span>
+        <Hex value={state.hash} chars={8} href={explorer(network, "tx", state.hash)} />
+      </p>
+    );
+  const mine = w.account && getAddress(w.account) === from;
+  async function send() {
+    onState({ busy: true });
+    try {
+      const { hash, receipt } = await relay(network, { to: step.to, data: step.data });
+      onState({ hash, block: receipt.blockNumber.toString() });
+    } catch (e) {
+      onState({ error: (e as Error & { shortMessage?: string }).shortMessage ?? (e as Error).message });
+    }
+  }
+  return (
+    <div className="mt-2 space-y-2 text-sm">
+      {!w.account ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-paper-dim">Send it from the wallet that holds this key:</span>
+          <WalletButton />
+        </div>
+      ) : !mine ? (
+        <p className="text-paper-dim">
+          The connected wallet is not the sender. Switch to <span className="hex">{from}</span> in your wallet to send this step here.
+        </p>
+      ) : (
+        <Button size="sm" onClick={send} disabled={state !== undefined && "busy" in state}>
+          {state && "busy" in state ? "Simulating, then sending…" : `Send from ${from.slice(0, 6)}…${from.slice(-4)}`}
+        </Button>
+      )}
+      {state && "error" in state && <Note tone="error">{state.error}</Note>}
+    </div>
+  );
+}
+
+/** After a handover call is confirmed: read the chain again, so the report and its badge show the new owner. */
+function ReinspectNote({ target, network }: { target: string; network: NetworkName }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function reinspect() {
+    setBusy(true);
+    setErr("");
+    try {
+      const res = await fetch("/api/inspections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: target, network }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error ?? `HTTP ${res.status}`);
+      router.push(`/console/inspections/${d.id}`);
+      router.refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <Note tone="ok">Sent and confirmed. Re-inspect to read the chain again: the report and the badge then show the new owner.</Note>
+      <Button size="sm" onClick={reinspect} disabled={busy}>
+        {busy ? "Reading the chain…" : "Re-inspect now"}
+      </Button>
+      {err && <Note tone="error">{err}</Note>}
+    </div>
   );
 }

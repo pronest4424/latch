@@ -25,6 +25,24 @@ function minimalProxyTarget(code: Hex | undefined): Address | null {
   return m ? getAddress(`0x${m[1]}`) : null;
 }
 
+/**
+ * Whether `code` is an ERC-1167 proxy of the official Latch implementation for the kind it claims through
+ * latchKind() on `network`. Any contract can answer latchKind(); only these count as Latch contracts.
+ */
+export function isOfficialLatchProxy(network: NetworkName, code: Hex | undefined, claimed: Hex | null | undefined): boolean {
+  const impls = deployments()[network]?.implementations ?? {};
+  const expected =
+    claimed === KIND_ACCOUNT
+      ? [impls.LatchAccount]
+      : claimed === KIND_HYBRID
+        ? [impls.LatchHybridAccount]
+        : claimed === KIND_CONTROLLER
+          ? [impls.LatchController, impls.LatchControllerV2]
+          : [];
+  const target = minimalProxyTarget(code);
+  return !!target && expected.some((e) => e && getAddress(e) === target);
+}
+
 /** Whether `code` is LatchSafeGuard's compiled runtime code, ignoring only its immutables (verifier and Safe). */
 function isLatchSafeGuardCode(code: Hex | undefined): boolean {
   if (!code) return false;
@@ -230,15 +248,7 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
     // latchKind() can be copied by any contract: only a proxy of an official Latch implementation counts.
     let kind = claimed;
     if (claimed === KIND_ACCOUNT || claimed === KIND_HYBRID || claimed === KIND_CONTROLLER) {
-      const impls = deployments()[network]?.implementations ?? {};
-      const expected =
-        claimed === KIND_ACCOUNT
-          ? [impls.LatchAccount]
-          : claimed === KIND_HYBRID
-            ? [impls.LatchHybridAccount]
-            : [impls.LatchController, impls.LatchControllerV2];
-      const target = minimalProxyTarget(code);
-      if (!target || !expected.some((e) => e && getAddress(e) === target)) {
+      if (!isOfficialLatchProxy(network, code, claimed)) {
         kind = null;
         node.label = "Contract that claims to be a Latch contract";
         node.detail.push(

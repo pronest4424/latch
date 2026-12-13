@@ -7,7 +7,7 @@
 // are not simulated.
 import { encodeFunctionData, getAddress, keccak256, stringToBytes, zeroAddress, type Address, type Hex, type PublicClient } from "viem";
 import { CHAINS, type NetworkName } from "../latch/chains";
-import { clientFor } from "./inspect";
+import { clientFor, isOfficialLatchProxy } from "./inspect";
 
 const SLOT_IMPL = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const SLOT_ADMIN = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
@@ -81,13 +81,16 @@ async function tryRead<T>(c: PublicClient, address: Address, abi: readonly unkno
   }
 }
 
-async function kindOf(c: PublicClient, address: Address): Promise<HolderKind> {
+async function kindOf(c: PublicClient, network: NetworkName, address: Address): Promise<HolderKind> {
   const code = await c.getCode({ address }).catch(() => undefined);
   if (!code || code === "0x" || code.startsWith("0xef0100")) return "eoa";
   const kind = await tryRead<Hex>(c, address, ABI.latchKind, "latchKind");
-  if (kind === KIND_CONTROLLER) return "latch-controller";
-  if (kind === KIND_ACCOUNT) return "latch-account";
-  if (kind === KIND_HYBRID) return "latch-hybrid";
+  // Any contract can answer latchKind(); only a proxy of an official Latch implementation counts (as in the inspector).
+  if (isOfficialLatchProxy(network, code, kind)) {
+    if (kind === KIND_CONTROLLER) return "latch-controller";
+    if (kind === KIND_ACCOUNT) return "latch-account";
+    if (kind === KIND_HYBRID) return "latch-hybrid";
+  }
   const owners = await tryRead<Address[]>(c, address, ABI.getOwners, "getOwners");
   return owners ? "safe" : "contract";
 }
@@ -117,7 +120,7 @@ export async function buildMigrationPlan(network: NetworkName, targetRaw: string
   const steps: MigrationStep[] = [];
   const warnings: string[] = [];
   const block = await c.getBlockNumber();
-  const [targetKind, newOwnerKind] = await Promise.all([kindOf(c, target), kindOf(c, newOwner)]);
+  const [targetKind, newOwnerKind] = await Promise.all([kindOf(c, network, target), kindOf(c, network, newOwner)]);
 
   const base = { network, chainId, target, newOwner, newOwnerKind, block: block.toString(), checkedAt: new Date().toISOString() };
   if (targetKind === "eoa") {
@@ -133,7 +136,7 @@ export async function buildMigrationPlan(network: NetworkName, targetRaw: string
   } else if (newOwnerKind === "latch-account" || newOwnerKind === "latch-hybrid") {
     warnings.push("The new owner is a Latch account. It needs a post-quantum signature, but changes then run at once; a Latch controller also makes every change wait in public.");
   } else if (newOwnerKind !== "latch-controller") {
-    warnings.push(`The new owner ${short(newOwner)} is not a Latch controller (${newOwnerKind === "safe" ? "it is a Safe of ECDSA owners" : "it does not answer latchKind()"}). Check the address.`);
+    warnings.push(`The new owner ${short(newOwner)} is not a Latch controller (${newOwnerKind === "safe" ? "it is a Safe of ECDSA owners" : "it is not a proxy of an official Latch controller on this network"}). Check the address.`);
   }
 
   const kinds = new Map<Address, HolderKind>([
@@ -141,7 +144,7 @@ export async function buildMigrationPlan(network: NetworkName, targetRaw: string
     [newOwner, newOwnerKind],
   ]);
   const kindCached = async (a: Address) => {
-    const k = kinds.get(a) ?? (await kindOf(c, a));
+    const k = kinds.get(a) ?? (await kindOf(c, network, a));
     kinds.set(a, k);
     return k;
   };

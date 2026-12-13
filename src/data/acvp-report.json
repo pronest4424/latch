@@ -1,0 +1,332 @@
+{
+  "generatedAt": "2026-12-13T11:47:30.746Z",
+  "tool": "forge Version: 1.8.1",
+  "suite": "contracts/test/ACVP.t.sol",
+  "note": "NIST ACVP sigVer vectors for the interface Latch uses (external, pure, with context). A correctness check, not a CAVP/CMVP validation.",
+  "totals": {
+    "vectors": 29,
+    "passed": 29,
+    "failed": 0
+  },
+  "suites": [
+    {
+      "standard": "FIPS 204",
+      "algorithm": "ML-DSA",
+      "parameterSet": "ML-DSA-44",
+      "selection": "signatureInterface = external, preHash = pure (the way Latch signs: FIPS 204/205 pure mode with a context string)",
+      "testGroups": [
+        1
+      ],
+      "vectors": 15,
+      "expectedAccept": 3,
+      "expectedReject": 12,
+      "passed": 15,
+      "failed": 0,
+      "forgeStatus": "Success",
+      "skippedGroups": [
+        {
+          "tgId": 2,
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "externalMu": false,
+          "tests": 15
+        },
+        {
+          "tgId": 7,
+          "signatureInterface": "internal",
+          "preHash": "none",
+          "externalMu": true,
+          "tests": 15
+        },
+        {
+          "tgId": 8,
+          "signatureInterface": "internal",
+          "preHash": "none",
+          "externalMu": false,
+          "tests": 15
+        }
+      ],
+      "source": {
+        "repo": "https://github.com/usnistgov/ACVP-Server",
+        "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
+        "path": "gen-val/json-files/ML-DSA-sigVer-FIPS204/internalProjection.json",
+        "vsId": 42,
+        "revision": "FIPS204"
+      },
+      "cases": [
+        {
+          "tgId": 1,
+          "tcId": 1,
+          "nist": "valid signature and message - signature should verify successfully",
+          "expected": "accept",
+          "onchain": "accept",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 2,
+          "nist": "modified signature - z",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 3,
+          "nist": "valid signature and message - signature should verify successfully",
+          "expected": "accept",
+          "onchain": "accept",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 4,
+          "nist": "modified message",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 5,
+          "nist": "modified signature - hint",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 6,
+          "nist": "modified signature - commitment",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 7,
+          "nist": "valid signature and message - signature should verify successfully",
+          "expected": "accept",
+          "onchain": "accept",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 8,
+          "nist": "modified signature - z",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 9,
+          "nist": "modified message",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 10,
+          "nist": "modified message",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 11,
+          "nist": "modified signature - z",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 12,
+          "nist": "modified signature - hint",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 13,
+          "nist": "modified signature - commitment",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 14,
+          "nist": "modified signature - hint",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 1,
+          "tcId": 15,
+          "nist": "modified signature - commitment",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        }
+      ]
+    },
+    {
+      "standard": "FIPS 205",
+      "algorithm": "SLH-DSA",
+      "parameterSet": "SLH-DSA-SHA2-128s",
+      "selection": "signatureInterface = external, preHash = pure (the way Latch signs: FIPS 204/205 pure mode with a context string)",
+      "testGroups": [
+        19
+      ],
+      "vectors": 14,
+      "expectedAccept": 2,
+      "expectedReject": 12,
+      "passed": 14,
+      "failed": 0,
+      "forgeStatus": "Success",
+      "skippedGroups": [
+        {
+          "tgId": 20,
+          "signatureInterface": "external",
+          "preHash": "preHash",
+          "externalMu": false,
+          "tests": 14
+        },
+        {
+          "tgId": 31,
+          "signatureInterface": "internal",
+          "preHash": "none",
+          "externalMu": false,
+          "tests": 14
+        }
+      ],
+      "source": {
+        "repo": "https://github.com/usnistgov/ACVP-Server",
+        "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
+        "path": "gen-val/json-files/SLH-DSA-sigVer-FIPS205/internalProjection.json",
+        "vsId": 53,
+        "revision": "FIPS205"
+      },
+      "cases": [
+        {
+          "tgId": 19,
+          "tcId": 253,
+          "nist": "invalid signature - too small",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 254,
+          "nist": "modified signature - SIGHT",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 255,
+          "nist": "modified signature - R",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 256,
+          "nist": "modified message",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 257,
+          "nist": "invalid signature - too small",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 258,
+          "nist": "valid signature and message - signature should verify successfully",
+          "expected": "accept",
+          "onchain": "accept",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 259,
+          "nist": "modified signature - SIGFORS",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 260,
+          "nist": "invalid signature - too large",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 261,
+          "nist": "modified message",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 262,
+          "nist": "modified signature - R",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 263,
+          "nist": "valid signature and message - signature should verify successfully",
+          "expected": "accept",
+          "onchain": "accept",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 264,
+          "nist": "invalid signature - too large",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 265,
+          "nist": "modified signature - SIGHT",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        },
+        {
+          "tgId": 19,
+          "tcId": 266,
+          "nist": "modified signature - SIGFORS",
+          "expected": "reject",
+          "onchain": "reject",
+          "match": true
+        }
+      ]
+    }
+  ]
+}

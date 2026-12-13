@@ -129,6 +129,26 @@ CREATE TABLE IF NOT EXISTS watchtower_cursor (
   last_block INTEGER NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- watchtower_inboxes: a test webhook URL on this site, owned by a signed-in wallet.
+-- watchtower_inbox_items: deliveries it accepted (only ones signed with a secret of that wallet's subscriptions).
+CREATE TABLE IF NOT EXISTS watchtower_inboxes (
+  id TEXT PRIMARY KEY,
+  wallet TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS watchtower_inbox_wallet ON watchtower_inboxes(wallet);
+CREATE TABLE IF NOT EXISTS watchtower_inbox_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  inbox_id TEXT NOT NULL,
+  received_at TEXT NOT NULL,
+  delivery_id TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  subscription_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  UNIQUE(inbox_id, delivery_id)
+);
+CREATE INDEX IF NOT EXISTS watchtower_inbox_items_by ON watchtower_inbox_items(inbox_id, id DESC);
 `;
 
 export function getDb(): DatabaseSyncType {

@@ -88,7 +88,8 @@ Messages go up to 8,192 bytes and contexts up to 255 bytes. The ACVP groups for 
 Passing test vectors is a correctness check, not a CAVP or CMVP validation.
 
 `node scripts/acvp-fetch.mjs` writes the fixtures from a pinned commit of the NIST repository (the commit is recorded
-in each file); `cd contracts && forge test --mc ACVP -vv` runs them.
+in each file); `cd contracts && forge test --mc ACVP -vv` runs them, and `node scripts/acvp-report.mjs` runs them and
+writes `src/data/acvp-report.json` with NIST's expected answer and the verifier's answer for every vector.
 
 ```embed tests
 ```
@@ -106,7 +107,10 @@ function verifyHybridBatch(HybridEntry[] calldata entries) external view returns
 
 Every entry uses the context `latch/v1`. It stops at the first invalid signature, and a hybrid entry skips SLH-DSA
 when ML-DSA already failed; that early exit is the saving. A batch of valid signatures costs about the same as
-checking them one by one, because each entry is still a full verification. On mainnet at
+checking them one by one, because each entry is still a full verification. Measured on mainnet with
+`eth_estimateGas` (`node scripts/batch-gas.mjs`, 2026-12-13): five ML-DSA-44 signatures with expanded keys cost
+14,196,423 gas as five transactions and 14,133,818 gas as one `verifyBatch`, a saving of 0.44% (the per-transaction
+overhead). With the first entry invalid, `verifyBatch` costs 3,957,061 gas: it stops after one check. On mainnet at
 `0x964371285Cf299C1e07d79fb65555FCCB0FBdA61`, on testnet at `0x67aBb552a6D05F74F80421Afd085feA11E1F2934`.
 
 ## Gas

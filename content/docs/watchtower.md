@@ -102,6 +102,18 @@ export function verifyLatchWebhook(rawBody, headers, secret) {
 
 An answer with a 2xx status within 8 seconds counts as delivered. Anything else is retried after 30 seconds, then 1, 2, 4, 8, 16 and 32 minutes. After 8 failed attempts the alert is marked failed, with the last error shown on the page.
 
+## Test inbox
+
+No receiver yet? **Make a test inbox** on the watchtower page. It is a webhook URL on this site
+(`https://www.latchlabs.tech/api/watchtower/inbox/<id>`): use it as the webhook of a subscription, and every alert it
+receives shows on the page within 3 seconds of arriving, with the contract, the transaction, the block, the delivery id
+and the JSON exactly as it was sent.
+
+The inbox keeps an alert only when its `x-latch-signature` checks out against the secret of one of your own
+subscriptions that sends to that inbox, with a timestamp within five minutes. Anything else is refused (401) and not
+stored, so the URL cannot be used to store other data. Up to 3 inboxes per wallet; each keeps its newest 50 alerts for
+7 days. Removing an inbox makes the subscriptions that send to it fail to deliver; point them at your own receiver.
+
 ## Telegram
 
 Telegram alerts work only when the server's operator has set up a bot. Start a chat with that bot (or add it to your group) first, then give the chat id: a number for a person or group (groups start with `-100`), or `@channelname` for a public channel where the bot can post. The message is plain text: the event, the network, the contract, the block and an explorer link.

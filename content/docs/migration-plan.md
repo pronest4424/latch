@@ -43,7 +43,13 @@ With **Simulate each call** on, each handover call runs with `eth_call` from the
 
 ## After you send
 
-Send the handover calls from the current holders, run any follow-ups through the new owner, then re-inspect. When no ECDSA key is left in control, the report says so. Rehearse the whole move on [testnet](/docs/testnet) first; Latch contracts are not audited.
+Send the handover calls from the current holders, run any follow-ups through the new owner, then re-inspect.
+
+When a step's sender is a wallet key (ECDSA), the plan has a **Send** button for it. Connect that same wallet: the call
+is simulated with `eth_call` first, then your wallet asks you to sign and send it, and the step shows the confirmed
+transaction. Once a call is confirmed, **Re-inspect now** reads the chain again, so the report and its
+[badge](/docs/badge) show the new owner. Steps sent by a Safe, a Latch controller or another contract are not sent
+from here: propose them in the Safe app, or queue them with `latchkit` as the step shows. When no ECDSA key is left in control, the report says so. Rehearse the whole move on [testnet](/docs/testnet) first; Latch contracts are not audited.
 
 ## API
 

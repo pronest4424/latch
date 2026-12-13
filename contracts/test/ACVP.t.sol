@@ -41,6 +41,8 @@ contract ACVPTest is Test {
         for (uint256 i; i < n; i++) {
             Case memory c = _case(json, i);
             bool got = v.verify(c.pk, c.msg_, c.ctx, c.sig);
+            // one line per case, read by scripts/acvp-report.mjs
+            emit log_named_string(string.concat("ML-DSA-44 tcId ", vm.toString(c.tcId)), got ? "accept" : "reject");
             assertEq(got, c.ok, string.concat("ML-DSA-44 tcId ", vm.toString(c.tcId)));
             // the expanded-key path Latch accounts use must agree
             assertEq(v.verifyExpanded(v.expandKey(c.pk), c.msg_, c.ctx, c.sig), c.ok);
@@ -60,6 +62,7 @@ contract ACVPTest is Test {
         for (uint256 i; i < n; i++) {
             Case memory c = _case(json, i);
             bool got = v.verify(c.pk, c.msg_, c.ctx, c.sig);
+            emit log_named_string(string.concat("SLH-DSA-SHA2-128s tcId ", vm.toString(c.tcId)), got ? "accept" : "reject");
             assertEq(got, c.ok, string.concat("SLH-DSA-SHA2-128s tcId ", vm.toString(c.tcId)));
             if (c.ok) valid++;
         }
