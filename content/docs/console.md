@@ -33,7 +33,7 @@ Before anything is sent, the console simulates the call with `eth_call`. If the 
 
 ## Break-glass pause (controller v2)
 
-Where the v2 controller factory is deployed (testnet for now), the controller form lets you choose **v1** or **v2 (break-glass pause)**. On mainnet only v1 is offered until v2 is deployed there.
+Where the v2 controller factory is deployed (mainnet and testnet), the controller form lets you choose **v1** or **v2 (break-glass pause)**.
 
 A v2 controller's page shows whether its cold key is on, the cold key's ten words and the next break-glass nonce, and adds two panels:
 
@@ -47,7 +47,7 @@ Keep the cold key as a separate keyfile, offline. See [LatchControllerV2](/docs/
 The Safe guard page at [/console/safe-guard](/console/safe-guard) adds an ML-DSA-44 co-signature to an existing Safe (v1.3 or v1.4):
 
 - **Read a Safe.** Version, owners and threshold, nonce, modules (a module bypasses the guard, so the page warns) and the installed guard. A Latch guard bound to this Safe shows its key's ten words.
-- **Deploy a guard.** Choose the ML-DSA-44 key (public key only) and deploy from your wallet. Offered where the v2 contracts are deployed (testnet for now).
+- **Deploy a guard.** Choose the ML-DSA-44 key (public key only) and deploy from your wallet. Offered where the v2 contracts are deployed (mainnet and testnet).
 - **Install it.** The page gives the `setGuard(guard)` call to propose in the Safe app, from the Safe to itself.
 - **Co-sign a Safe transaction.** Give the transaction's fields (or its Safe transaction hash), the nonce and the executor. The page checks the hash against the Safe's `getTransactionHash` and the digest against the guard's `digestFor`, shows the ten words, signs with the guard keyfile and outputs the co-signature block. Optionally it executes `execTransaction` from the connected wallet, which must be the executor, with the owners' signatures (or, for a 1-of-n Safe, the owner's own pre-validated signature).
 

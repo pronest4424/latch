@@ -217,7 +217,7 @@ function DeployGuard({ safe, network, onDeployed }: { safe: SafeState; network: 
   return (
     <Panel title="Deploy a guard for this Safe" note={released ? `from your wallet, on ${network}` : undefined}>
       {!released ? (
-        <Note tone="info">The Safe guard is not on {network} yet. It is released with the v2 contracts, which are on testnet only for now.</Note>
+        <Note tone="info">The Safe guard is not on {network} yet. It is offered on networks where the v2 contracts are deployed.</Note>
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-paper-dim">

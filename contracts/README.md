@@ -20,7 +20,7 @@ src/
   LatchAccount.sol                       ML-DSA account
   LatchHybridAccount.sol                 ML-DSA AND SLH-DSA account
   LatchController.sol                    timelocked admin controller (queue / execute / cancel)
-  LatchControllerV2.sol                  v1 + cold key break-glass pause (only pause(), no timelock); testnet only
+  LatchControllerV2.sol                  v1 + cold key break-glass pause (only pause(), no timelock)
   LatchSafeGuard.sol                     Safe v1.3/v1.4 guard: ML-DSA-44 co-signature on every Safe tx; one per Safe
   LatchBatchVerifier.sol                 several ML-DSA / hybrid signatures in one call, stops at the first bad one
   LatchAccountFactory.sol, LatchHybridFactory.sol, LatchControllerFactory.sol, LatchControllerV2Factory.sol

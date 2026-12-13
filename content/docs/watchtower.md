@@ -39,7 +39,7 @@ You can pause a subscription (alerts queued but not yet sent are dropped), resum
 | `BreakGlassPauseExecuted` | Controller v2 | The cold key called `pause()` on a target without waiting for the delay. |
 | `GuardConsumed` | Safe guard | The guard accepted an ML-DSA-44 co-signature for a Safe transaction. |
 
-The event filter matches by name, so `Executed` covers both the account and the controller event. [`LatchControllerV2`](/docs/latch-controller-v2) is on testnet (not mainnet yet) and a [`LatchSafeGuard`](/docs/latch-safe-guard) is deployed per Safe; their events are included.
+The event filter matches by name, so `Executed` covers both the account and the controller event. [`LatchControllerV2`](/docs/latch-controller-v2) is on mainnet and testnet and a [`LatchSafeGuard`](/docs/latch-safe-guard) is deployed per Safe; their events are included.
 
 ## How it reads the chain
 

@@ -271,12 +271,27 @@
         "block": 134337032,
         "gasUsed": 1698609,
         "feeWei": "34053713232000"
+      },
+      "LatchControllerV2Factory": {
+        "address": "0x431144B4239D9469C546383727e2bde409566651",
+        "tx": "0xa37d4c382b9887caefacbff5621c3cf39fe50a068186aa54c8bc97cc135cce21",
+        "block": 136748026,
+        "gasUsed": 2043641,
+        "feeWei": "41109882356000"
+      },
+      "LatchBatchVerifier": {
+        "address": "0x964371285Cf299C1e07d79fb65555FCCB0FBdA61",
+        "tx": "0x668eede5571b12faf2ca9ebd74d13bebd37000223f749240d27cc4b1dc694310",
+        "block": 136748010,
+        "gasUsed": 502337,
+        "feeWei": "10047744674000"
       }
     },
     "implementations": {
       "LatchAccount": "0x77bd6F9E7F5215FF097edB3Dd0FfE52790cbD6bC",
       "LatchHybridAccount": "0xE3c6c40b62b2A9a31A65Bd48c6A1Fc10688737C6",
-      "LatchController": "0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171"
+      "LatchController": "0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171",
+      "LatchControllerV2": "0xb89b5873874021c567853f5217667d173794Dfe5"
     },
     "demo": {
       "account": "0x0E57A507Ce15254aA6fB72fFBd8193094eA182D6",
@@ -307,6 +322,14 @@
         "match": "match",
         "verifiedAt": "2026-12-10T04:14:10Z"
       },
+      "0x431144b4239d9469c546383727e2bde409566651": {
+        "match": "match",
+        "verifiedAt": "2026-12-13T01:50:10Z"
+      },
+      "0x964371285cf299c1e07d79fb65555fccb0fbda61": {
+        "match": "match",
+        "verifiedAt": "2026-12-13T01:50:08Z"
+      },
       "0x77bd6f9e7f5215ff097edb3dd0ffe52790cbd6bc": {
         "match": "match",
         "verifiedAt": "2026-12-10T04:14:18Z"
@@ -318,6 +341,10 @@
       "0x9d6b251be56ba5fc40adf7c49e64246aad626171": {
         "match": "match",
         "verifiedAt": "2026-12-10T04:14:32Z"
+      },
+      "0xb89b5873874021c567853f5217667d173794dfe5": {
+        "match": "match",
+        "verifiedAt": "2026-12-13T01:50:11Z"
       }
     },
     "e2e": {

@@ -96,7 +96,7 @@ const evidence = {
   limitations: [
     "Not independently audited. Treat as testnet software.",
     "Verifiers are tested against @noble/post-quantum signatures, tampered variants, and the NIST ACVP sigVer vectors for the way Latch signs (ML-DSA-44 and SLH-DSA-SHA2-128s, external interface, pure mode: 15 + 14 cases, all matching NIST's expected result). The ACVP groups for the internal interface, pre-hash and external mu do not apply to Latch and are not run. Passing test vectors is not a CAVP or CMVP validation.",
-    "LatchControllerV2, LatchSafeGuard and LatchBatchVerifier are newer than the deployed v1 contracts and are tested in Foundry (the Safe guard also against the real Safe v1.4.1 on a Robinhood Chain testnet fork). A Safe guard can freeze a Safe if its ML-DSA key is lost.",
+    "LatchControllerV2, LatchSafeGuard and LatchBatchVerifier were deployed on 2026-12-13, after the v1 contracts, and are tested in Foundry (the Safe guard also against the real Safe v1.4.1 on a Robinhood Chain testnet fork); their end-to-end run with real signatures was on testnet. A Safe guard can freeze a Safe if its ML-DSA key is lost.",
     "Post-quantum verification costs millions of gas (see the table); creating an account costs about 11M gas once because it stores the expanded key.",
     "The daily limit counts native ETH only; ERC-20 transfers are not limited.",
     "Rotating a controller key does not cancel operations already queued; cancel them explicitly.",

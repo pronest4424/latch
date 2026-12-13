@@ -58,7 +58,7 @@ its own.
   </tr>
 </table>
 
-New since v0.1.0, live on testnet and not on mainnet yet: **LatchControllerV2**, a controller with a separate cold
+New since v0.1.0, live on mainnet and testnet since 2026-12-13: **LatchControllerV2**, a controller with a separate cold
 key that can `pause()` a protected contract in one block and do nothing else; **LatchSafeGuard**, a Safe guard that
 requires an ML-DSA-44 co-signature on every Safe transaction (tested against the real Safe v1.4.1 on a testnet
 fork); and **LatchBatchVerifier**, which checks several signatures in one call and stops at the first bad one. In
@@ -101,8 +101,9 @@ server and the contracts compute the same digest, and `scripts/e2e-chain.ts` che
 
 ## Deployments
 
-Both networks were deployed on 2026-12-10. No contract has an owner, so the deployers hold no role. All sixteen
-contracts (five per network, plus the three implementations each set of factories created) are verified on
+Both networks were deployed on 2026-12-10, and the v2 contracts (`LatchControllerV2Factory` and
+`LatchBatchVerifier`) were added on 2026-12-13. No contract has an owner, so the deployers hold no role. All 22
+contracts (seven per network, plus the four implementations each set of factories created) are verified on
 [Sourcify](https://sourcify.dev) with creation and runtime bytecode matching. It is a `match`, not an `exact_match`,
 because the build drops the CBOR metadata hash. Live bytecode and signature checks run on the
 [evidence page](https://www.latchlabs.tech/console/evidence).
@@ -116,8 +117,10 @@ because the build drops the CBOR metadata hash. Live bytecode and signature chec
 | LatchAccountFactory | [`0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e`](https://robinhoodchain.blockscout.com/address/0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e) |
 | LatchHybridFactory | [`0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6`](https://robinhoodchain.blockscout.com/address/0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6) |
 | LatchControllerFactory | [`0x63fF4312D177E5417914C305f753f9F57ECa452c`](https://robinhoodchain.blockscout.com/address/0x63fF4312D177E5417914C305f753f9F57ECa452c) |
+| LatchControllerV2Factory | [`0x431144B4239D9469C546383727e2bde409566651`](https://robinhoodchain.blockscout.com/address/0x431144B4239D9469C546383727e2bde409566651) |
+| LatchBatchVerifier | [`0x964371285Cf299C1e07d79fb65555FCCB0FBdA61`](https://robinhoodchain.blockscout.com/address/0x964371285Cf299C1e07d79fb65555FCCB0FBdA61) |
 
-The deployment cost 8,872,525 gas (0.000178 ETH). An end-to-end run the same day
+The deployment cost 8,872,525 gas (0.000178 ETH); the v2 contracts added 2,545,978 gas (0.000051 ETH). An end-to-end run the same day
 ([`contracts/deployments/e2e-4663.json`](contracts/deployments/e2e-4663.json)) made 9 transactions (41,860,556 gas,
 0.000843 ETH). It created a post-quantum account, a hybrid account and a 1-hour controller; paid out of the account
 with an ML-DSA-44 signature and out of the hybrid with ML-DSA-44 plus SLH-DSA; queued a controller operation; confirmed
@@ -134,6 +137,8 @@ once the hour had passed.
 | LatchAccountFactory | [`0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f`](https://explorer.testnet.chain.robinhood.com/address/0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f) |
 | LatchHybridFactory | [`0x527772B219FAeCA06bCe31bBDca05EADF126Ca53`](https://explorer.testnet.chain.robinhood.com/address/0x527772B219FAeCA06bCe31bBDca05EADF126Ca53) |
 | LatchControllerFactory | [`0x07A14638CC056DA59286802C5E35375faD7C64Ca`](https://explorer.testnet.chain.robinhood.com/address/0x07A14638CC056DA59286802C5E35375faD7C64Ca) |
+| LatchControllerV2Factory | [`0x0DAf6032027a1416E5E0d7f1A12711b064043BaD`](https://explorer.testnet.chain.robinhood.com/address/0x0DAf6032027a1416E5E0d7f1A12711b064043BaD) |
+| LatchBatchVerifier | [`0x67aBb552a6D05F74F80421Afd085feA11E1F2934`](https://explorer.testnet.chain.robinhood.com/address/0x67aBb552a6D05F74F80421Afd085feA11E1F2934) |
 
 Start on testnet. Test ETH comes from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com).
 

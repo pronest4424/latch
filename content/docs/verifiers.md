@@ -106,8 +106,8 @@ function verifyHybridBatch(HybridEntry[] calldata entries) external view returns
 
 Every entry uses the context `latch/v1`. It stops at the first invalid signature, and a hybrid entry skips SLH-DSA
 when ML-DSA already failed; that early exit is the saving. A batch of valid signatures costs about the same as
-checking them one by one, because each entry is still a full verification. On testnet at
-`0x67aBb552a6D05F74F80421Afd085feA11E1F2934`; not on mainnet yet.
+checking them one by one, because each entry is still a full verification. On mainnet at
+`0x964371285Cf299C1e07d79fb65555FCCB0FBdA61`, on testnet at `0x67aBb552a6D05F74F80421Afd085feA11E1F2934`.
 
 ## Gas
 
