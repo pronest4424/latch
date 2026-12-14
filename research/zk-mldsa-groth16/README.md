@@ -101,7 +101,7 @@ Pinned dependencies (fetched by `contracts/script/fetch-deps.sh`, which fails if
 Rust crates are pinned by `Cargo.lock` (this folder's workspace) and `program/Cargo.lock`:
 fips204 0.5.1, sha3 0.10.9, k256 0.13.4, secp256k1 0.31.1 (secp256k1-sys 0.11.0), sp1-zkvm 6.10.0.
 
-### SP1 proving (Linux only, NOT done here)
+### SP1 proving (Linux only; done on GitHub Actions, see BENCHMARK.md section 0)
 
 The SP1 toolchain, `cargo prove` and the sp1-sdk prover do not support Windows. The Groth16 wrap step runs either
 the `ghcr.io/succinctlabs/sp1-gnark:v6.1.0` Docker image (sp1-sdk default) or native gnark through Go
@@ -123,7 +123,7 @@ cd ../contracts && forge test -vv --mt realLatch       # measures the real ML-DS
 `script/` follows the shapes of sp1-sdk 6.10.0's blocking API: `ProverClient::from_env()`,
 `execute(..).run()`, `prove(..).groth16().run()`, `SP1Stdin::write_vec`, `proof.bytes()`,
 `vk.bytes32()`. These were read from the crate source and from `succinctlabs/sp1-project-template` at
-`d1b0924587efd7f4b6c2797d6fdd8282da71d088`. **The script has never been compiled.** Expect small fixes.
+`d1b0924587efd7f4b6c2797d6fdd8282da71d088`. The script builds and runs on Linux: GitHub Actions run 49345956436 produced the Groth16 proof in `contracts/test/fixtures/`. Trigger it with the `zk-mldsa-proof` workflow (stage `execute`, `core` or `groth16`).
 
 The template ships a `rust-toolchain` file (stable + `llvm-tools` + `rustc-dev`). It is deliberately not copied
 here: running `cargo` in a folder with that file makes rustup update the machine's `stable` toolchain.

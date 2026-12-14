@@ -7,8 +7,8 @@ import {LatchGroth16Verifier} from "../src/LatchGroth16Verifier.sol";
 
 /// End-to-end check with a REAL ML-DSA-44 Groth16 proof. The fixture is produced on Linux by
 ///   cd script && cargo run --release -- prove --system groth16
-/// (sp1-sdk 6.10.0 -> circuit v6.1.0 -> SP1VerifierGroth16 v6.1.0). Until that file exists this test is SKIPPED;
-/// it does not exist in this repository today, so no ML-DSA proof gas has been measured.
+/// (sp1-sdk 6.10.0 -> circuit v6.1.0 -> SP1VerifierGroth16 v6.1.0). The fixture was produced by GitHub Actions run
+/// 49345956436 (.github/workflows/zk-mldsa-proof.yml); without the file this test is skipped.
 contract LatchRealProofTest is Test {
     string constant PATH = "test/fixtures/latch-mldsa44-groth16-fixture.json";
 

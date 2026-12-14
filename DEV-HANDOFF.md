@@ -90,6 +90,19 @@ node scripts/sloc.mjs contracts/src/*.sol contracts/src/verifiers/*.sol contract
 
 See `research/zk-mldsa-groth16/README.md` and `BENCHMARK.md` for what was measured, what was not, and the commands.
 
+SP1 does not run on Windows, so proving runs on GitHub's Linux runners:
+
+```bash
+gh workflow run zk-mldsa-proof.yml -f stage=execute    # cycle counts and the program vkey (~5 min)
+gh workflow run zk-mldsa-proof.yml -f stage=groth16    # + Groth16 proof and the Foundry fixture (~30 min)
+gh run download <run id>                                # logs and latch-mldsa44-groth16-fixture.json
+cd research/zk-mldsa-groth16/contracts && forge test -vv --mt test_gas_realLatchMldsaProof_ifPresent
+node research/zk-mldsa-groth16/onchain-gas.mjs 0x8b8B0492d2bbf532ffB1E44D972EeAB860db2411   # testnet, read-only
+```
+
+Last run (2026-12-14): 277,176 transaction gas on Robinhood Chain testnet for the ZK path, against 2,753,095 for the
+Solidity `verifyExpanded` on the same signature.
+
 ## Deploy, verify, sync
 
 ```bash

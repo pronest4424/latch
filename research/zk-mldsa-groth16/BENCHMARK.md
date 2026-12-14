@@ -1,5 +1,42 @@
 # BENCHMARK: zk-mldsa-groth16
 
+## 0. Result with a real ML-DSA-44 proof (2026-12-14)
+
+A real Latch ML-DSA-44 signature (`contracts/test/fixtures/mldsa44.json` case 0, context `latch/v1`) was verified
+inside SP1 and the proof wrapped in Groth16 on GitHub Actions (run 49345956436, workflow
+`.github/workflows/zk-mldsa-proof.yml`), then verified on-chain on Robinhood Chain testnet.
+
+| | Value | Where measured |
+|---|---:|---|
+| **Transaction gas, `LatchGroth16Verifier.verify` (ZK path)** | **277,176** | Robinhood Chain testnet, `eth_estimateGas` (21k base + 2,020 bytes calldata + execution) |
+| Transaction gas, Latch `MLDSA44Verifier.verifyExpanded` (what accounts use), same signature | 2,753,095 | same, 18,180 bytes calldata |
+| Transaction gas, Latch `MLDSA44Verifier.verify` from the bare key, same signature | 9,474,844 | same, 4,068 bytes calldata |
+| Ratio | **9.9x** less than verifyExpanded, **34.2x** less than the bare-key path | derived |
+| Execution gas, `SP1VerifierGroth16` v6.1.0 `verifyProof` (cold) | 226,030 | Foundry, `test_gas_realLatchMldsaProof_ifPresent` |
+| Execution gas, `LatchGroth16Verifier.verify` end to end (cold) | 232,304 | same |
+| Same proof with the digest changed by one bit | `false` (277,179 gas) | testnet and Foundry |
+| Proof size | 356 bytes | |
+| RISC-V instructions for one ML-DSA-44 verify in SP1 | 1,712,313 (case 0), 1,712,867 (case 15), 1,712,096 (tampered, `valid=false`) | `cargo run --release -- execute` on the runner |
+| Proving time, core + compress + shrink + Groth16 wrap | **1,413.8 s (23.6 min)**; 24 min 42 s wall incl. setup and verify | `cargo run --release -- prove --system groth16` |
+| Prover machine | GitHub-hosted `ubuntu-latest`: 4 vCPU Intel Xeon Platinum 8573C, 15 GiB RAM + 16 GiB swap added; CPU use 277 %, peak RSS of the host process 15.4 GB | `/usr/bin/time -v` |
+| Toolchain | sp1-sdk 6.10.0 (circuit v6.1.0), `succinct` rustc 1.96.0-dev, Groth16 wrap in the `sp1-gnark` Docker image | |
+| Program vkey | `0x007897da02a165238327675bbf3e504d1488156a79dde291b6bca12a639a5835` | `cargo run --release -- vkey` |
+
+Deployed on Robinhood Chain testnet (46630), both Sourcify `match`:
+- `SP1VerifierGroth16` v6.1.0: `0xa9b1577019BC6B5963f7b7EEe7d848E42A6Ea0Df`
+- `LatchGroth16Verifier` (bound to the vkey above): `0x8b8B0492d2bbf532ffB1E44D972EeAB860db2411`
+
+Reproduce the on-chain numbers (read-only, nothing sent):
+`node research/zk-mldsa-groth16/onchain-gas.mjs 0x8b8B0492d2bbf532ffB1E44D972EeAB860db2411`.
+The proof is in `contracts/test/fixtures/latch-mldsa44-groth16-fixture.json`.
+
+What this does and does not show: on-chain verification of an ML-DSA-44 signature drops by about 10x against Latch's
+cheapest Solidity path, and the proof is bound to the key hash and the digest. The price is off-chain: about 24
+minutes of a 4-core machine per signature today, and two more trust assumptions (SP1's circuit and the Groth16
+setup, section 3). Research only: not audited, not used by any Latch account.
+
+The sections below are the earlier measurements made on Windows before a real proof existed; section 2 is updated.
+
 Every number in the tables below comes from a command that was run on this machine, and the command and its output
 are shown. Anything that could not be run is in the "Not measured" section, with the reason and the exact commands.
 Numbers marked **derived** are arithmetic on measured numbers and say so.
@@ -373,15 +410,12 @@ Logs:
 
 ## 2. Not measured
 
-| what | why not here | how to measure (exact commands) |
+| what | why not | how to measure |
 |---|---|---|
-| ML-DSA-44 guest cycle count (RISC-V instructions in SP1) | SP1 toolchain (`cargo prove`, succinct RISC-V target) runs only on Linux/macOS ("SP1 can currently be run natively on Linux and macOS", SP1 install docs). No WSL/Docker on this machine, and installing them was out of scope. | On Linux: `curl -L https://sp1up.succinct.xyz \| bash && sp1up`, then `cd research/zk-mldsa-groth16/script && cargo run --release -- execute` (prints `total_instructions` and the `mldsa44-verify` cycle-tracker span per case) |
-| Core / compressed proving time | same | `cargo run --release -- prove --system core` and `-- prove --system compressed` (prints wall time) |
-| Groth16 wrap time and the ML-DSA Groth16 proof itself | same, plus the wrap needs Docker (`ghcr.io/succinctlabs/sp1-gnark:v6.1.0`, the sp1-sdk default) or Go for `--features native-gnark` | `cargo run --release -- prove --system groth16` (end-to-end wall time incl. wrap; writes `contracts/test/fixtures/latch-mldsa44-groth16-fixture.json`) |
-| On-chain gas for a real ML-DSA proof, and SP1VerifierGroth16 **v6.1.0** gas | no such proof exists (row above), and no v6.1.0 fixture ships | after the row above: `cd ../contracts && forge test -vv --mt test_gas_realLatchMldsaProof_ifPresent` (currently SKIPPED) |
-| Gas on Robinhood Chain itself (L2 execution + data pricing) | not deployed; research only | deploy `SP1VerifierGroth16` v6.1.0 + `LatchGroth16Verifier` to the testnet and read receipts |
-| Compiling `script/` (sp1-sdk host) at all | `SP1_SKIP_PROGRAM_BUILD=true cargo check` in `script/` **fails on Windows** inside sp1-sdk's dependency `sp1-jit 6.10.0`: `error[E0432]: unresolved import std::os::fd` (context.rs:4, memory.rs:7, shm.rs:14, lib.rs:21), `unresolved imports libc::ftruncate, libc::madvise, libc::sem_open, … libc::shm_open` (shm.rs:4), `could not compile sp1-jit (lib) due to 10 previous errors`, exit 101. Our script code was never reached, so it is **not type-checked**. (`cargo check` of `program/` on the host does pass: sp1-zkvm compiles a no-op entrypoint off-zkvm.) | on Linux: `cd script && cargo check` |
-| Prover network proving time | requires a Succinct Prover Network account and `NETWORK_PRIVATE_KEY`, both excluded by the brief | `SP1_PROVER=network NETWORK_PRIVATE_KEY=… cargo run --release -- prove --system groth16` (template README pattern; needs `sp1-sdk` feature `network`) |
+| Gas on Robinhood Chain **mainnet** | research only; not deployed on mainnet | deploy the two contracts above on mainnet and run `onchain-gas.mjs` against them |
+| Proving on a GPU or on the Succinct Prover Network | needs CUDA hardware, or an account and a funded key | `SP1_PROVER=cuda` / `SP1_PROVER=network` with the same script |
+| Cycle-tracker span inside the guest | the `cycle-tracker-start/end` markers printed `None` with sp1-sdk 6.10.0; total instructions are reported instead (the verify is almost the whole program) | use the SDK's current cycle-tracker API |
+| Proving with SP1's Keccak precompile (patched `sha3`) | not tried; fips204's SHAKE runs as plain RISC-V here (syscalls = 0) | add an SP1 `sha3` patch in `program/Cargo.toml` if one exists for the version, re-run `execute` |
 
 **Hardware SP1 asks for** (docs.succinct.xyz/docs/sp1/getting-started/hardware-requirements, fetched 2026-12-14):
 

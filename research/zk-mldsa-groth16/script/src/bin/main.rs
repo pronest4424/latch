@@ -1,5 +1,5 @@
-//! Host script for the Latch ML-DSA-44 SP1 program. UNTESTED: it has never been compiled or run in this
-//! repository (the SP1 toolchain does not support Windows). Written against sp1-sdk 6.10.0's blocking API
+//! Host script for the Latch ML-DSA-44 SP1 program. Built and run on Linux by .github/workflows/zk-mldsa-proof.yml
+//! (the SP1 toolchain does not support Windows). Written against sp1-sdk 6.10.0's blocking API
 //! (same shapes as succinctlabs/sp1-project-template at d1b0924, which pins sp1-sdk 6.0.1).
 //!
 //!   cargo run --release -- execute                 # all Latch-shaped fixtures + a tampered one, cycle counts
