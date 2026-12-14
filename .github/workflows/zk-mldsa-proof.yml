@@ -1,0 +1,80 @@
+# Research only (research/zk-mldsa-groth16): build the SP1 guest that verifies a Latch ML-DSA-44 signature,
+# measure its cycle count, and optionally prove it and wrap the proof in Groth16 for the on-chain verifier.
+# Runs on GitHub's Linux runners because SP1 does not support Windows. Manual trigger only.
+name: zk-mldsa-proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "execute = cycle counts only; core = + core proof; groth16 = + Groth16 wrap and Foundry fixture"
+        required: true
+        default: execute
+        type: choice
+        options: [execute, core, groth16]
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: bash
+        working-directory: research/zk-mldsa-groth16/script
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Machine
+        run: |
+          nproc; free -h; df -h /; lscpu | grep -E "Model name|^CPU\(s\)"
+
+      - name: Free disk space and add swap (the Groth16 wrap needs ~14 GB RAM)
+        working-directory: /
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          free -h; df -h /
+
+      - name: Install the SP1 toolchain (official installer)
+        working-directory: /
+        run: |
+          curl -L https://sp1up.succinct.xyz | bash
+          echo "$HOME/.sp1/bin" >> "$GITHUB_PATH"
+          "$HOME/.sp1/bin/sp1up"
+          "$HOME/.sp1/bin/cargo-prove" prove --version
+
+      - name: Build the host script and the guest
+        run: |
+          cargo build --release 2>&1 | tail -40
+
+      - name: Execute (no proof): cycle counts for every Latch-shaped fixture and a tampered signature
+        run: |
+          cargo run --release -- execute 2>&1 | tee ../execute.log
+
+      - name: Program verification key
+        run: |
+          cargo run --release -- vkey 2>&1 | tee ../vkey.log
+
+      - name: Core proof
+        if: inputs.stage == 'core'
+        run: |
+          /usr/bin/time -v cargo run --release -- prove --system core 2>&1 | tee ../prove-core.log
+
+      - name: Groth16 proof (core, compress, shrink, wrap) and Foundry fixture
+        if: inputs.stage == 'groth16'
+        run: |
+          /usr/bin/time -v cargo run --release -- prove --system groth16 2>&1 | tee ../prove-groth16.log
+
+      - name: Upload logs and fixture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zk-mldsa-${{ inputs.stage }}-${{ github.run_id }}
+          path: |
+            research/zk-mldsa-groth16/*.log
+            research/zk-mldsa-groth16/contracts/test/fixtures/latch-mldsa44-groth16-fixture.json
+          if-no-files-found: warn
