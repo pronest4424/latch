@@ -17,6 +17,7 @@ import { buildPlan, trimEth } from "@/lib/plan";
 import { backendJson, backendOrigin } from "@/lib/server/backend";
 import { getInspection, type StoredInspection } from "@/lib/server/inspections";
 import { cache } from "react";
+import type { AuthorityNode } from "@/lib/inspect/inspect";
 import { formatUnits } from "viem";
 
 export const dynamic = "force-dynamic";
@@ -163,6 +164,7 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
                   {n.detail.map((d) => (
                     <p key={d}>{d}</p>
                   ))}
+                  {n.secondOpinion && <SecondOpinion n={n} />}
                 </div>
               </li>
             );
@@ -191,5 +193,41 @@ export default async function ReportPage({ params }: PageProps<"/console/inspect
 
       <BadgeEmbed site={BRAND.domain.replace(/\/+$/, "")} address={r.target} network={r.network} reportId={r.id} className="mt-6" />
     </>
+  );
+}
+
+/** Latch's answer and an optional second opinion side by side (EXPOSURE_PROVIDERS=latch,octio). Data only. */
+function SecondOpinion({ n }: { n: AuthorityNode }) {
+  const o = n.secondOpinion!;
+  const latch = n.exposure === "ecdsa-exposed" ? "exposed" : n.exposure === "ecdsa-hidden" ? "not seen exposed" : "unknown";
+  const theirs = o.exposed === true ? "exposed" : o.exposed === false ? "not seen exposed" : o.exposed === "unknown" ? "unknown" : null;
+  return (
+    <div className="mt-2 border border-line p-2 text-xs">
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-paper">Second opinion</span>
+        {o.agreement === "disagree" ? <Mark tone="ecdsa">Sources disagree</Mark> : o.agreement === "agree" ? <Mark tone="muted">Sources agree</Mark> : null}
+      </div>
+      {o.error ? (
+        <p>{o.error}</p>
+      ) : (
+        <dl className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[auto_1fr]">
+          <dt>Latch</dt>
+          <dd className="text-paper">{latch}{n.txCount != null ? ` (${n.txCount} transaction${n.txCount === 1 ? "" : "s"} on Robinhood Chain)` : ""}</dd>
+          <dt>Octio</dt>
+          <dd className="text-paper">
+            {theirs}
+            {o.confidence != null ? `, ${o.confidence}` : ""}
+            {o.balance ? ` · ${o.balance} behind the key` : ""}
+          </dd>
+          {o.reasons && o.reasons.length > 0 && (
+            <>
+              <dt>Why</dt>
+              <dd>{o.reasons.slice(0, 4).join(" · ")}</dd>
+            </>
+          )}
+        </dl>
+      )}
+      <p className="mt-1">&ldquo;Not seen exposed&rdquo; only covers what each source reads; it never means safe.</p>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { getAddress } from "viem";
 import { inspect, type InspectResult } from "../inspect/inspect";
 import type { NetworkName } from "../latch/chains";
 import { getDb, logActivity } from "./db";
+import { addSecondOpinions } from "./exposure-providers";
 
 export type StoredInspection = InspectResult & { id: string };
 
@@ -22,7 +23,7 @@ export async function runInspection(network: NetworkName, address: string, opts:
     .prepare("SELECT id, result FROM inspections WHERE network = ? AND address = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1")
     .get(network, addr, new Date(Date.now() - 60_000).toISOString()) as { id: string; result: string } | undefined;
   if (recent) return { ...(JSON.parse(recent.result) as InspectResult), id: recent.id };
-  const r = await inspect(network, addr);
+  const r = await addSecondOpinions(await inspect(network, addr));
   const id = randomBytes(6).toString("base64url");
   db.prepare("INSERT INTO inspections (id, network, address, score, ecdsa_paths, summary, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
     id, network, addr, r.score, ecdsaPaths(r), r.summary, JSON.stringify(r), r.checkedAt,

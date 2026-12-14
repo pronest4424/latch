@@ -149,6 +149,22 @@ CREATE TABLE IF NOT EXISTS watchtower_inbox_items (
   UNIQUE(inbox_id, delivery_id)
 );
 CREATE INDEX IF NOT EXISTS watchtower_inbox_items_by ON watchtower_inbox_items(inbox_id, id DESC);
+
+-- exposure_cache: second-opinion answers from optional providers (Octio pilot), kept 24 h so a key is never paid twice.
+-- exposure_usage: paid calls per provider per UTC day, for the local daily budget.
+CREATE TABLE IF NOT EXISTS exposure_cache (
+  cache_key TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  opinion TEXT NOT NULL,
+  stored_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS exposure_usage (
+  provider TEXT NOT NULL,
+  day TEXT NOT NULL,
+  calls INTEGER NOT NULL DEFAULT 0,
+  charged TEXT NOT NULL DEFAULT '0',
+  PRIMARY KEY (provider, day)
+);
 `;
 
 export function getDb(): DatabaseSyncType {

@@ -59,3 +59,12 @@ public/docs-search-index.json
 
 # forge simulations (dry runs) are not records
 contracts/broadcast/**/dry-run/
+
+# Octio pilot: raw per-address results and the paid-answer cache stay local
+research/octio-pilot/results/
+research/octio-pilot/.cache/
+research/octio-pilot/candidates.json
+# pilot reports go to Fabio privately (Octio approves any public text that names them)
+research/octio-pilot/COMPARISON.md
+research/octio-pilot/STATS.md
+research/octio-pilot/FEEDBACK-OCTIO.md

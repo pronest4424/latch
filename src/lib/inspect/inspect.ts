@@ -77,6 +77,19 @@ export type AuthorityNode = {
   /** For EOAs: transactions sent. >0 means the public key is already on-chain. */
   txCount?: number;
   balanceWei?: string;
+  /** Optional second opinion on an EOA's exposure (EXPOSURE_PROVIDERS=latch,octio). Absent by default. */
+  secondOpinion?: {
+    source: "octio";
+    exposed?: true | false | "unknown";
+    confidence?: string | number;
+    reasons?: string[];
+    summary?: string;
+    balance?: string;
+    checkedAt?: string;
+    error?: string;
+    /** Latch's answer against this one: only a definite true vs a definite false is "disagree". */
+    agreement?: "agree" | "disagree" | "one-unknown";
+  };
 };
 
 export type AuthorityEdge = { from: Address; to: Address; power: string };
