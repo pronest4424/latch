@@ -1,0 +1,123 @@
+# Developer handoff: how to reproduce everything
+
+Every number Latch publishes comes from one of the commands below. Run them from the repository root unless a
+`cd` says otherwise. Not audited: see `docs/audit/`.
+
+## Tools
+
+| Tool | Version used | Notes |
+|---|---|---|
+| Node.js | 22+ (24 used) | `npm install` |
+| Foundry (`forge`, `cast`) | 1.x | contracts; `contracts/foundry.toml` pins solc 0.8.28, `evm_version = paris` |
+| Python | 3.10+ | only for Slither |
+| Slither | 0.11.6 | `python -m venv .venv-slither && .venv-slither/Scripts/pip install slither-analyzer` (Windows path; `bin/` on Linux/macOS) |
+| Aderyn | 0.6.x | `cargo install --git https://github.com/Cyfrin/aderyn aderyn --locked` (or Cyfrin's installer) |
+| Rust | 1.80+ | native benchmark and research crate |
+
+## Contracts: build and test
+
+```bash
+cd contracts
+forge build
+forge test                                   # unit, fuzz, end-to-end with real signatures, ACVP, invariants
+LATCH_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com forge test   # also runs the Safe v1.4.1 fork test
+FOUNDRY_PROFILE=ci forge test                # 256 fuzz runs, deeper invariant runs
+```
+
+Last full run (2026-12-14): **145 tests, 0 failed** (20 suites, with the fork test), including 6 invariant suites
+holding 21 properties.
+
+### Invariant tests only
+
+```bash
+cd contracts
+forge test --match-path "test/invariants/*"                 # 64 runs x depth 32 per suite (foundry.toml [invariant])
+FOUNDRY_PROFILE=ci forge test --match-path "test/invariants/*"   # 256 runs x depth 64 = 16,384 calls per suite
+```
+
+`fail_on_revert = true`: every handler catches the attacker's expected failures itself, so any other revert (for
+example an owner-signed operation that should have worked) fails the run. Last deep run (2026-12-14, ci profile):
+6 suites x 16,384 calls = 98,304 calls, 0 reverts, 21/21 properties held.
+
+| File | Property |
+|---|---|
+| `Relayer.invariant.t.sol` | A relayer can never make an account act without a fresh owner signature (forged, replayed, tampered, direct self-calls, ERC-1271). |
+| `Nonce.invariant.t.sol` | No replay across accounts, controllers or chain ids sharing one key; nonces only go up. |
+| `BreakGlass.invariant.t.sol` | The cold key can only call `pause()`: no funds, no unpause, no owner or upgrade change, no queue/execute, no controller change. |
+| `SafeGuard.invariant.t.sol` | No Safe transaction runs without a fresh co-signature for that transaction, nonce and executor. |
+| `DailyLimit.invariant.t.sol` | ETH spent per UTC day while a limit is set stays within it; a raise never applies before 1 day. Plus `test_limitIsPerUtcDay_notRolling` documenting the window. |
+| `HybridBothVerify.invariant.t.sol` | A hybrid account needs both ML-DSA and SLH-DSA over the same digest. |
+
+The invariant suites use mock verifiers: they test the contracts' logic. The cryptography is tested with real
+signatures in `E2E.t.sol`, `E2EV2.t.sol`, the verifier suites and `ACVP.t.sol`.
+
+## NIST ACVP vectors
+
+```bash
+node scripts/acvp-fetch.mjs                 # fixtures from usnistgov/ACVP-Server at the pinned commit (already in the repo)
+node scripts/acvp-report.mjs                # runs ACVPTest, writes src/data/acvp-report.json, prints the totals
+```
+
+Result: FIPS 204 ML-DSA-44 15/15, FIPS 205 SLH-DSA-SHA2-128s 14/14, 0 failed. These are the groups for the way Latch
+signs (external interface, pure, with context). The rest of the ACVP sigVer set (pre-hash, internal interface,
+external mu) does not apply and is not run. Test vectors, not a CAVP/CMVP validation.
+
+## Gas
+
+```bash
+node scripts/build-evidence.mjs             # forge gas table + sizes -> src/data/evidence.json (shown on /console/evidence)
+node scripts/batch-gas.mjs --network mainnet   # LatchBatchVerifier vs separate calls, eth_estimateGas, read-only
+bash scripts/demo-proof.sh mainnet          # the test summary, ACVP totals and batch gas in one go
+```
+
+## Static analysis
+
+```bash
+cd contracts
+slither . --filter-paths "test/|script/|lib/" --exclude-dependencies
+aderyn . --src src
+```
+
+Findings and the reason for every one we keep: `docs/audit/static-analysis-report.md`.
+
+## Source lines (audit scope)
+
+```bash
+node scripts/sloc.mjs contracts/src/*.sol contracts/src/verifiers/*.sol contracts/src/utils/*.sol contracts/src/interfaces/*.sol
+```
+
+## Research: ZK verification of ML-DSA (not for mainnet)
+
+See `research/zk-mldsa-groth16/README.md` and `BENCHMARK.md` for what was measured, what was not, and the commands.
+
+## Deploy, verify, sync
+
+```bash
+cd contracts
+forge script script/Deploy.s.sol   --rpc-url <rpc> --account <keystore> --broadcast    # verifiers + v1 factories
+forge script script/DeployV2.s.sol --rpc-url <rpc> --account <keystore> --broadcast    # batch verifier + v2 factory
+forge verify-contract <address> <path>:<Name> --chain <4663|46630> --verifier sourcify --constructor-args <hex>
+cd .. && node scripts/sync-deployments.mjs <mainnet|testnet> && node scripts/sync-abis.mjs
+```
+
+Mainnet transactions are always sent by the project owner's own key.
+
+## Testnet demos (recorded proofs)
+
+```bash
+npx tsx scripts/demo/setup.ts wallet        # throwaway demo wallet in .keys/ (git-ignored); fund it with test ETH
+npx tsx scripts/demo/setup.ts ownable       # an ECDSA-owned demo contract
+npx tsx scripts/demo/setup.ts safe          # Safe v1.4.1 + LatchSafeGuard
+npx tsx scripts/demo/safe-guard.ts          # refused without a co-signature, executed with one
+npx tsx scripts/demo/queue.ts               # a signed queue() on the testnet LatchControllerV2
+```
+
+## Documents
+
+| | |
+|---|---|
+| Audit scope | `docs/audit/AUDIT-SCOPE.md` |
+| Threat model | `docs/audit/THREAT-MODEL.md` |
+| Static analysis | `docs/audit/static-analysis-report.md` |
+| ML-DSA-44 precompile draft | `docs/eips/eip-mldsa44-precompile.md` |
+| Protocol spec | `docs/spec.md` |

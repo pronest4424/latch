@@ -1,0 +1,17 @@
+[package]
+name = "latch-mldsa-zk"
+version = "0.1.0"
+edition = "2021"
+description = "ML-DSA-44 verification exactly as Latch signs (FIPS 204 pure, ctx \"latch/v1\", 32-byte digest) plus the SP1 public-value encoding. Shared by the SP1 guest and native tests."
+license = "MIT"
+publish = false
+
+[dependencies]
+# integritychain/fips204: pure Rust, no_std, verify needs no RNG.
+fips204 = { version = "=0.5.1", default-features = false, features = ["ml-dsa-44"] }
+# Same sha3 major as fips204 uses, for keccak256(publicKey).
+sha3 = { version = "0.10.8", default-features = false }
+
+[dev-dependencies]
+serde_json = "1"
+hex = "0.4"

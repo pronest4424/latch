@@ -1,0 +1,30 @@
+# SP1 host script: execute the guest, print the vkey, prove (core / compressed / groth16), write a Foundry fixture.
+# NOT built or run on Windows (written against sp1-sdk 6.10.0's blocking API, read from the crate source).
+# Linux/macOS + SP1 toolchain required; Groth16 wrapping additionally needs Docker (default) or Go
+# (with the `native-gnark` feature) and ~16 GB RAM. See ../README.md.
+[workspace]
+
+[package]
+name = "latch-mldsa44-script"
+version = "0.1.0"
+edition = "2021"
+publish = false
+default-run = "latch"
+
+[[bin]]
+name = "latch"
+path = "src/bin/main.rs"
+
+[features]
+# Run the Groth16 wrap with native gnark (Go toolchain) instead of the sp1-gnark Docker image.
+native-gnark = ["sp1-sdk/native-gnark"]
+
+[dependencies]
+sp1-sdk = { version = "6.10.0", features = ["blocking"] }
+latch-mldsa-zk = { path = "../lib" }
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+
+[build-dependencies]
+sp1-build = "6.10.0"

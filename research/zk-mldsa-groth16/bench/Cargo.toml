@@ -1,0 +1,22 @@
+[package]
+name = "latch-mldsa-zk-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"
+
+[[bin]]
+name = "pv-vectors"
+path = "src/pv_vectors.rs"
+
+[dependencies]
+latch-mldsa-zk = { path = "../lib" }
+fips204 = { version = "=0.5.1", default-features = false, features = ["ml-dsa-44"] }
+k256 = { version = "0.13", features = ["ecdsa"] }
+secp256k1 = { version = "0.31", features = ["recovery"] }
+sha3 = "0.10.8"
+serde_json = "1"
+hex = "0.4"

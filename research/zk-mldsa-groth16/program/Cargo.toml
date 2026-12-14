@@ -1,0 +1,18 @@
+# SP1 guest program. Built with the SP1 toolchain (`cargo prove build`, or automatically by script/build.rs).
+# NOT built on Windows: the SP1 toolchain (succinct RISC-V target) supports Linux and macOS only.
+[workspace]
+
+[package]
+name = "latch-mldsa44-program"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sp1-zkvm = "6.10.0"
+latch-mldsa-zk = { path = "../lib" }
+
+# Possible cycle optimisation, NOT applied and NOT measured: SP1 ships precompile-backed forks of some RustCrypto
+# hash crates (github.com/sp1-patches). fips204 uses `sha3` (SHAKE128/256) heavily; if an SP1 patch for the exact
+# sha3 version exists, a [patch.crates-io] entry here would route Keccak-f through SP1's keccak precompile.
+# Check the SP1 docs ("Patched crates") for the current list before adding one.

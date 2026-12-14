@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T16:16:50.450Z",
+  "updatedAt": "2026-12-14T07:52:18.414Z",
   "releaseStage": "mainnet",
   "audited": false,
   "algorithm": {
@@ -124,12 +124,41 @@
         {
           "name": "test_acvp_mldsa44_sigVer",
           "ok": true,
-          "gas": 364484701
+          "gas": 364567965
         },
         {
           "name": "test_acvp_slhdsa128s_sigVer",
           "ok": true,
-          "gas": 77628529
+          "gas": 77705691
+        }
+      ]
+    },
+    {
+      "name": "BreakGlassInvariantTest",
+      "file": "test/invariants/BreakGlass.invariant.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_coldKeyCannotQueueOrExecute",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "DailyLimitInvariantTest",
+      "file": "test/invariants/DailyLimit.invariant.t.sol",
+      "passed": 2,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_neverOverTheDaysLimit",
+          "ok": true
+        },
+        {
+          "name": "test_limitIsPerUtcDay_notRolling",
+          "ok": true,
+          "gas": 749972
         }
       ]
     },
@@ -242,6 +271,18 @@
           "name": "test_gasTable",
           "ok": true,
           "gas": 176186997
+        }
+      ]
+    },
+    {
+      "name": "HybridBothVerifyInvariantTest",
+      "file": "test/invariants/HybridBothVerify.invariant.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_oneKeyNeverEnough",
+          "ok": true
         }
       ]
     },
@@ -407,7 +448,7 @@
         {
           "name": "testFuzz_verifyBatch_oneCorrupt_alwaysFalse",
           "ok": true,
-          "gas": 78021,
+          "gas": 77186,
           "fuzzRuns": 64
         },
         {
@@ -529,7 +570,7 @@
         {
           "name": "testFuzz_breakGlass_nonceAdvancesOncePerPause",
           "ok": true,
-          "gas": 5157211,
+          "gas": 5169696,
           "fuzzRuns": 64
         },
         {
@@ -696,7 +737,7 @@
         {
           "name": "testFuzz_randomCoSigFails",
           "ok": true,
-          "gas": 314861,
+          "gas": 314915,
           "fuzzRuns": 64
         },
         {
@@ -780,13 +821,13 @@
         {
           "name": "testFuzz_rejectsBitFlips",
           "ok": true,
-          "gas": 20238733,
+          "gas": 20238351,
           "fuzzRuns": 24
         },
         {
           "name": "testFuzz_rejectsMessageBitFlips",
           "ok": true,
-          "gas": 20140633,
+          "gas": 20140599,
           "fuzzRuns": 16
         },
         {
@@ -872,6 +913,30 @@
       ]
     },
     {
+      "name": "NonceInvariantTest",
+      "file": "test/invariants/Nonce.invariant.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_noReplayAnywhere",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "RelayerInvariantTest",
+      "file": "test/invariants/Relayer.invariant.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_fundsMoveOnlyAsSigned",
+          "ok": true
+        }
+      ]
+    },
+    {
       "name": "SafeGuardForkTest",
       "file": "test/SafeGuardFork.t.sol",
       "passed": 1,
@@ -885,6 +950,18 @@
       ]
     },
     {
+      "name": "SafeGuardInvariantTest",
+      "file": "test/invariants/SafeGuard.invariant.t.sol",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "invariant_noBypass",
+          "ok": true
+        }
+      ]
+    },
+    {
       "name": "SLHDSASha2128sVerifierTest",
       "file": "test/SLHDSASha2128sVerifier.t.sol",
       "passed": 6,
@@ -893,7 +970,7 @@
         {
           "name": "testFuzz_rejectsBitFlips",
           "ok": true,
-          "gas": 5237628,
+          "gas": 5233484,
           "fuzzRuns": 32
         },
         {

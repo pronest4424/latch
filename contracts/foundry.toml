@@ -24,6 +24,15 @@ runs = 64
 [profile.ci.fuzz]
 runs = 256
 
+[invariant]
+runs = 64
+depth = 32
+fail_on_revert = true
+
+[profile.ci.invariant]
+runs = 256
+depth = 64
+
 [fmt]
 line_length = 120
 

@@ -1,0 +1,109 @@
+# Audit scope
+
+Status: **not audited.** This file prepares the repository for an independent review. Nothing in it is a review
+result. Only a report published by an independent auditor can say "audited".
+
+## Freeze
+
+| | |
+|---|---|
+| Repository | https://github.com/pronest4424/latch |
+| Code commit at scope freeze | `524d6770e043db3d0ff36e4b0570418f35d73594` (2026-12-13), the last commit that changed `contracts/src/` |
+| v1 contracts first written in | `9357920` (unchanged since: same source, same bytecode, same gas) |
+| Compiler | solc `0.8.28`, `evm_version = paris`, optimizer on, 200 runs, `via_ir = false`, `bytecode_hash = none`, `cbor_metadata = false` (see `contracts/foundry.toml`) |
+| Build / test tool | Foundry (`forge`) |
+| Chains | Robinhood Chain mainnet (4663) and testnet (46630) |
+
+Re-freeze (new commit hash here) before handing over if anything under `contracts/src/` changes.
+
+## In scope
+
+SLOC = lines that still hold code after removing comments and blank lines, counted with
+`node scripts/sloc.mjs <files>` (the script is in the repo).
+
+| File | Lines | SLOC | Notes |
+|---|---:|---:|---|
+| `src/verifiers/MLDSA44Verifier.sol` | 896 | 783 | FIPS 204 ML-DSA-44 verify, expandKey, verifyExpanded. Mostly inline assembly; Keccak-f / SHAKE in Yul. |
+| `src/verifiers/SLHDSASha2128sVerifier.sol` | 203 | 145 | FIPS 205 SLH-DSA-SHA2-128s verify, SHA-256 precompile. |
+| `src/LatchMLDSAKey.sol` | 59 | 36 | Key holder: public key and expanded key in one SSTORE2 blob. |
+| `src/LatchAccountBase.sol` | 333 | 258 | Execute, nonce, deadline, ERC-1271, daily limit, guardian recovery. |
+| `src/LatchAccount.sol` | 52 | 31 | ML-DSA account. |
+| `src/LatchHybridAccount.sol` | 112 | 79 | ML-DSA AND SLH-DSA account. |
+| `src/LatchController.sol` | 178 | 127 | Timelocked admin controller (queue, execute, cancel). v1, unchanged. |
+| `src/LatchControllerV2.sol` | 121 | 66 | v1 plus a cold key that can only call `pause()` (break-glass). |
+| `src/LatchSafeGuard.sol` | 161 | 91 | Safe v1.3 / v1.4 transaction guard requiring an ML-DSA-44 co-signature. |
+| `src/LatchBatchVerifier.sol` | 89 | 58 | Stateless: several signatures in one call, stops at the first bad one. |
+| `src/LatchAccountFactory.sol` | 67 | 50 | CREATE2 + ERC-1167. |
+| `src/LatchHybridFactory.sol` | 79 | 65 | CREATE2 + ERC-1167. |
+| `src/LatchControllerFactory.sol` | 44 | 30 | CREATE2 + ERC-1167. |
+| `src/LatchControllerV2Factory.sol` | 45 | 30 | CREATE2 + ERC-1167. |
+| `src/utils/SSTORE2.sol` | 43 | 28 | Data contracts for key blobs. |
+| `src/utils/MinimalProxy.sol` | 28 | 19 | ERC-1167 init code, deploy, predict. |
+| `src/interfaces/IVerifiers.sol` | 26 | 18 | |
+| `src/interfaces/ISafe.sol` | 54 | 39 | Subset of the Safe interfaces the guard uses. |
+| **Total** | **2,590** | **1,953** | |
+
+### Deployed instances of the in-scope code
+
+| Contract | Mainnet (4663) | Testnet (46630) |
+|---|---|---|
+| MLDSA44Verifier | `0xA6b0030835075dD4eCF864Cf0277Fc526d566eBF` | `0xca16192c151d59ad4388e5cb56F8B300F3132FBe` |
+| SLHDSASha2128sVerifier | `0x07CC6Ab286E3408Cf65708ce218B4C6d7316BceE` | `0xe8e72FED3e61E396B755F267d0E2Bc6170BBDeb6` |
+| LatchAccountFactory | `0x11fe155Bbf83558D4d198C5eB88fDA4644d4120e` | `0x3EE9DCe4a2bc8f17Eea59c0132Abf74E349b8d4f` |
+| LatchHybridFactory | `0xd8782178acC8607cE41BCD6731CfcA14cc60eEe6` | `0x527772B219FAeCA06bCe31bBDca05EADF126Ca53` |
+| LatchControllerFactory | `0x63fF4312D177E5417914C305f753f9F57ECa452c` | `0x07A14638CC056DA59286802C5E35375faD7C64Ca` |
+| LatchControllerV2Factory | `0x431144B4239D9469C546383727e2bde409566651` | `0x0DAf6032027a1416E5E0d7f1A12711b064043BaD` |
+| LatchBatchVerifier | `0x964371285Cf299C1e07d79fb65555FCCB0FBdA61` | `0x67aBb552a6D05F74F80421Afd085feA11E1F2934` |
+| LatchAccount (implementation) | `0x77bd6F9E7F5215FF097edB3Dd0FfE52790cbD6bC` | `0x3eA77BC9e27260beB5B418E8eB7c20772415E713` |
+| LatchHybridAccount (implementation) | `0xE3c6c40b62b2A9a31A65Bd48c6A1Fc10688737C6` | `0x44bfe8472bE5473C5833ebd094F66A16E9d0e30E` |
+| LatchController (implementation) | `0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171` | `0x2ce6d35E2D37682Bb865CB03a29bDE380525d1E6` |
+| LatchControllerV2 (implementation) | `0xb89b5873874021c567853f5217667d173794Dfe5` | `0x1aD286F7236638987945CA99764F622a2CCc71Ed` |
+
+All are source-verified on Sourcify (`match`: creation and runtime bytecode match; not `exact_match` because the
+build drops the CBOR metadata hash). LatchSafeGuard has no shared deployment: each Safe deploys its own.
+None of the contracts has an owner or an upgrade path; a finding in deployed code is fixed by deploying new
+contracts, not by upgrading.
+
+## Out of scope
+
+- `research/zk-mldsa-groth16/` (research track, not for mainnet).
+- Off-chain code: `src/lib/server/watchtower.ts` and the watchtower API routes, `src/lib/inspect/` (inspector and
+  migration plan), the badge, credits and every other server route.
+- The front end (React / Next.js).
+- `latchkit` CLI and SDK (`cli/`, `src/lib/latch/`): to be reviewed separately, with the keyfile format.
+- `contracts/script/` (deploy and demo scripts) and `contracts/test/`.
+- Robinhood Chain itself (sequencer, bridge, L1 posting) and the Safe contracts.
+
+## Decisions already taken
+
+- **Break-glass as a separate contract (brief §3.2, option b): done.** `LatchController.sol` is byte-identical to the
+  v1 that is deployed and verified; the cold key and `breakGlassPause` live in `LatchControllerV2.sol` (inherits
+  v1) with its own factory. The v1 surface and the v2 additions can be reviewed and reported on separately.
+- The guard is per Safe and binds its Safe address at construction.
+
+## What the reviewer gets
+
+| | Where |
+|---|---|
+| Specification | `docs/spec.md`, `content/docs/latch-*.md` |
+| Threat model | `docs/audit/THREAT-MODEL.md` |
+| Static analysis, triaged | `docs/audit/static-analysis-report.md` |
+| Unit, fuzz, end-to-end and fork tests | `contracts/test/` (`forge test`) |
+| Invariant tests | `contracts/test/invariants/` |
+| NIST ACVP vectors | `contracts/test/ACVP.t.sol`, `node scripts/acvp-report.mjs` |
+| Gas | `node scripts/build-evidence.mjs`, `src/data/evidence.json` |
+| How to reproduce everything | `DEV-HANDOFF.md` |
+
+## Questions we would like answered
+
+1. Is `MLDSA44Verifier` exactly FIPS 204 ML-DSA-44 verification (external interface, pure mode, context string),
+   including every rejection rule (hint encoding, norm bounds, malformed lengths), with no input that makes it revert
+   instead of returning false, and no input that is accepted wrongly?
+2. Same for `SLHDSASha2128sVerifier` and FIPS 205.
+3. Can any path in `LatchAccountBase` move value or change admin state without a valid signature over the current
+   digest? (The invariant tests say no; we want an independent answer.)
+4. Can the guard's co-signature extraction (`_extractCoSignature`, `msg.data` slicing in `checkTransaction`) be fooled
+   by a crafted `signatures` layout, or disagree with how Safe reads its own signatures?
+5. Can the cold key in `LatchControllerV2` do anything other than call `pause()` with no arguments and no value?
+6. Storage layout and initialisation of the ERC-1167 clones: can an implementation or a clone be initialised twice or
+   by someone other than the factory call that created it?

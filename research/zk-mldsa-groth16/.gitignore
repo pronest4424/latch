@@ -1,0 +1,11 @@
+# Rust build output
+target/
+# Foundry build output and caches
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+# Foundry dependencies are cloned at pinned commits by contracts/script/fetch-deps.sh
+contracts/lib/
+# SP1 host script output (proofs can be large); fixtures we want to keep are copied explicitly
+script/proof-*.bin
+.env

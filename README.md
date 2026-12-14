@@ -224,10 +224,12 @@ cd contracts && forge verify-contract <address> src/LatchAccountFactory.sol:Latc
 
 | Command | What it checks |
 |---|---|
-| `cd contracts && forge test` | verifiers against @noble/post-quantum signatures, tampering and the NIST ACVP sigVer vectors; accounts, hybrid, controller v1 and v2 (break-glass), Safe guard, batch verifier, factories |
+| `cd contracts && forge test` | verifiers against @noble/post-quantum signatures, tampering and the NIST ACVP sigVer vectors; accounts, hybrid, controller v1 and v2 (break-glass), Safe guard, batch verifier, factories; invariant suites in `test/invariants/` |
 | `npx tsx scripts/e2e-chain.ts --rpc http://127.0.0.1:8545 --deployments contracts/deployments/31337.json --anvil` | the SDK against contracts on anvil: digest equality, ML-DSA execute, hybrid execute, controller queue and execute, refusals |
 | `node scripts/e2e-browser-locks.mjs http://localhost:3201 http://127.0.0.1:8546` | the console in a real browser: key, account, payment, limit refusal, controller queue, cancel and execute (needs `playwright-core`) |
 | `npx tsc --noEmit && npx eslint` | types and lint |
+
+Every command behind a published number (tests, ACVP, gas, static analysis) is in [DEV-HANDOFF.md](DEV-HANDOFF.md). Audit preparation (not an audit): [docs/audit/](docs/audit/). A draft for an ML-DSA-44 precompile with a context string on Robinhood Chain: [docs/eips/eip-mldsa44-precompile.md](docs/eips/eip-mldsa44-precompile.md).
 
 ## Configuration
 
@@ -266,6 +268,9 @@ src/app/            Next.js routes: landing, console, docs, status, API and MCP
 content/docs/       documentation (Markdown)
 scripts/            evidence, ABI and deployment sync, end-to-end tests, secret scan
 docs/spec.md        protocol: digests, contexts, interfaces
+docs/audit/         audit scope, threat model, static analysis (preparation, not an audit)
+docs/eips/          ML-DSA-44 precompile draft
+research/           ZK verification research (not for mainnet)
 ```
 
 ## Token
