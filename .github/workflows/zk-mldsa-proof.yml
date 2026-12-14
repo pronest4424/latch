@@ -27,11 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Machine
+      - name: "Machine"
         run: |
           nproc; free -h; df -h /; lscpu | grep -E "Model name|^CPU\(s\)"
 
-      - name: Free disk space and add swap (the Groth16 wrap needs ~14 GB RAM)
+      - name: "Free disk space and add swap (the Groth16 wrap needs ~14 GB RAM)"
         working-directory: /
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
@@ -39,7 +39,7 @@ jobs:
           sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
           free -h; df -h /
 
-      - name: Install the SP1 toolchain (official installer)
+      - name: "Install the SP1 toolchain (official installer)"
         working-directory: /
         run: |
           curl -L https://sp1up.succinct.xyz | bash
@@ -47,29 +47,29 @@ jobs:
           "$HOME/.sp1/bin/sp1up"
           "$HOME/.sp1/bin/cargo-prove" prove --version
 
-      - name: Build the host script and the guest
+      - name: "Build the host script and the guest"
         run: |
           cargo build --release 2>&1 | tail -40
 
-      - name: Execute (no proof): cycle counts for every Latch-shaped fixture and a tampered signature
+      - name: "Execute (no proof): cycle counts for every Latch-shaped fixture and a tampered signature"
         run: |
           cargo run --release -- execute 2>&1 | tee ../execute.log
 
-      - name: Program verification key
+      - name: "Program verification key"
         run: |
           cargo run --release -- vkey 2>&1 | tee ../vkey.log
 
-      - name: Core proof
+      - name: "Core proof"
         if: inputs.stage == 'core'
         run: |
           /usr/bin/time -v cargo run --release -- prove --system core 2>&1 | tee ../prove-core.log
 
-      - name: Groth16 proof (core, compress, shrink, wrap) and Foundry fixture
+      - name: "Groth16 proof (core, compress, shrink, wrap) and Foundry fixture"
         if: inputs.stage == 'groth16'
         run: |
           /usr/bin/time -v cargo run --release -- prove --system groth16 2>&1 | tee ../prove-groth16.log
 
-      - name: Upload logs and fixture
+      - name: "Upload logs and fixture"
         if: always()
         uses: actions/upload-artifact@v4
         with:
