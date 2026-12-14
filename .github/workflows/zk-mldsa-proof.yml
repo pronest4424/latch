@@ -39,6 +39,16 @@ jobs:
           sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
           free -h; df -h /
 
+      - name: "System packages (protoc for sp1-prover-types)"
+        working-directory: /
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q protobuf-compiler
+          protoc --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/zk-mldsa-groth16/script -> target
+
       - name: "Install the SP1 toolchain (official installer)"
         working-directory: /
         run: |
