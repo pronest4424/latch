@@ -81,7 +81,7 @@ guest whose vkey is in `research/zk-mldsa-groth16/program/vkey.txt`. Re-freeze i
 | `src/interfaces/IProofVerifiers.sol` | 21 | 10 | `ISP1Verifier`, `ISP1VerifierWithHash` and `IMLDSAProofVerifier`. |
 | **Solidity total** | **311** | **187** | |
 
-An internal review of this addendum (not an audit) and the changes it led to are in `docs/audit/INTERNAL-REVIEW-ZK.md`.
+The request for quotes sent to audit firms is [`AUDIT-RFQ.md`](AUDIT-RFQ.md). An internal review of this addendum (not an audit) and the changes it led to are in `docs/audit/INTERNAL-REVIEW-ZK.md`.
 The guest is built reproducibly (Docker image `ghcr.io/succinctlabs/sp1:v6.10.0`, `--locked`); its vkey is committed in
 `research/zk-mldsa-groth16/program/vkey.txt` and checked by CI.
 
