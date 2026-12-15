@@ -1,0 +1,37 @@
+{
+  "requestedAt": "2026-12-15T16:36:45.549Z",
+  "job": {
+    "id": "hbHWn8dd6mLLDe21",
+    "network": "mainnet",
+    "account": "0x11888aa62CFc5ef79324AA96428C1567257542E8",
+    "calls": [
+      {
+        "target": "0xc3964d892062472C7F2157d0A8b26eCcB0c6e2A9",
+        "value": "10000000000000",
+        "data": "0x"
+      }
+    ],
+    "deadline": 1797439000,
+    "nonce": "2",
+    "digest": "0x73cb2695175d278c006792695d73fbaa60c0d751863de0df03d8ca4636bf54f3",
+    "status": "ready",
+    "proof": "0x4388a21c0000000000000000000000000000000000000000000000000000000000000000002f850ee998974d6cc00e50cd0814b098c05bfade466d28573240d057f2535200000000000000000000000000000000000000000000000000000000000000001e34ca12422a29c8c3b953fe739cfd703ed042292d10ed6ec0b08c3463473b0a22b49d387ac7267d26da6a343001de9a746988678cabd5143ff7a43929df87701f71244cb08ae349995108296a6e132fd3e5a5a48cf52dfbef567187ba27f4210c920dd08efb2c28e92cb4fa70300d78031194a7021084b8a0486c3f409bbd0d28fbbbeced0653fa7718b1cf03078e24e92be2f6832f972f0f32bcafc4005a1e00d708bdb861c009684d30bb5a2b52932689f09cdea3bf2b377c9fae1a374fa51bfc64126cab0587608eff402e53e5eeffde1d5601a8a72c9300b5a64af5cc5f0c7cdecf0312c476ad52da1c82aba6f6ccc8605f223d303c8ec0cc13c0d63fc9",
+    "proveSeconds": 2115.915021775,
+    "error": null,
+    "createdAt": "2026-12-15T16:36:41.995Z",
+    "updatedAt": "2026-12-15T17:26:05.431Z"
+  },
+  "description": "Production end-to-end of console proving: a request signed with the e2e ZK account's key was sent to https://www.latchlabs.tech/api/zk-proofs (the API behind the console's 'Pay with a proof' panel); the server checked it on-chain and started .github/workflows/zk-account-proof.yml (run 49591463694), which posted the proof back; the server accepted it after an on-chain verifyProof; the owner's wallet then sent executeWithProof.",
+  "workflowRun": "https://github.com/pronest4424/latch/actions/runs/49591463694",
+  "sent": {
+    "tx": "0x7ebc2e50412e75574ce4a9f2eb19aabb9c658e23e87d173f661cdcb7ce62d097",
+    "block": 138847091,
+    "minedAt": "2026-12-15T17:30:42Z",
+    "from": "0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9",
+    "function": "executeWithProof",
+    "gasUsed": 285078,
+    "calldataBytes": 708,
+    "feeWei": "5706691404000",
+    "accountNonceAfter": 3
+  }
+}
