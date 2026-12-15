@@ -7,11 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "execute = cycle counts only; core = + core proof; groth16 = + Groth16 wrap and Foundry fixture"
+        description: "execute = cycle counts only; core = + core proof; compressed = + recursion; groth16 = + Groth16 wrap and fixture"
         required: true
         default: execute
         type: choice
-        options: [execute, core, groth16]
+        options: [execute, core, compressed, groth16]
+      input:
+        description: "Optional: JSON {pk, digest, sig} under research/zk-mldsa-groth16/inputs/ to prove instead of fixture case 0 (e.g. inputs/zk-account-46630.json)"
+        required: false
+        default: ""
+        type: string
+      prover:
+        description: "cpu = this runner; network = Succinct Prover Network (needs the repo secret SP1_NETWORK_PRIVATE_KEY, paid in PROVE)"
+        required: true
+        default: cpu
+        type: choice
+        options: [cpu, network]
 
 permissions:
   contents: read
@@ -24,6 +35,14 @@ jobs:
       run:
         shell: bash
         working-directory: research/zk-mldsa-groth16/script
+    env:
+      SP1_PROVER: ${{ inputs.prover }}
+      NETWORK_PRIVATE_KEY: ${{ inputs.prover == 'network' && secrets.SP1_NETWORK_PRIVATE_KEY || '' }}
+      FEATURES: ${{ inputs.prover == 'network' && '--features network' || '' }}
+      INPUT_ARG: ${{ inputs.input != '' && format('--input ../{0}', inputs.input) || '' }}
+      OUT_ARG: ${{ inputs.input != '' && format('--out ../proofs/{0}', inputs.input) || '' }}
+      # Phase timings (core shards, recursion, shrink, wrap) in the log.
+      RUST_LOG: info
     steps:
       - uses: actions/checkout@v4
 
@@ -59,25 +78,31 @@ jobs:
 
       - name: "Build the host script and the guest"
         run: |
-          cargo build --release 2>&1 | tail -40
+          cargo build --release $FEATURES 2>&1 | tail -40
+          grep -A2 'name = "sha3"' ../program/Cargo.lock
 
       - name: "Execute (no proof): cycle counts for every Latch-shaped fixture and a tampered signature"
         run: |
-          cargo run --release -- execute 2>&1 | tee ../execute.log
+          SP1_PROVER=cpu RUST_LOG=warn cargo run --release $FEATURES -- $INPUT_ARG execute 2>&1 | tee ../execute.log
 
       - name: "Program verification key"
         run: |
-          cargo run --release -- vkey 2>&1 | tee ../vkey.log
+          SP1_PROVER=cpu RUST_LOG=warn cargo run --release $FEATURES -- vkey 2>&1 | tee ../vkey.log
 
       - name: "Core proof"
         if: inputs.stage == 'core'
         run: |
-          /usr/bin/time -v cargo run --release -- prove --system core 2>&1 | tee ../prove-core.log
+          /usr/bin/time -v cargo run --release $FEATURES -- $INPUT_ARG prove --system core 2>&1 | tee ../prove-core.log
+
+      - name: "Compressed proof (core + recursion)"
+        if: inputs.stage == 'compressed'
+        run: |
+          /usr/bin/time -v cargo run --release $FEATURES -- $INPUT_ARG prove --system compressed 2>&1 | tee ../prove-compressed.log
 
       - name: "Groth16 proof (core, compress, shrink, wrap) and Foundry fixture"
         if: inputs.stage == 'groth16'
         run: |
-          /usr/bin/time -v cargo run --release -- prove --system groth16 2>&1 | tee ../prove-groth16.log
+          /usr/bin/time -v cargo run --release $FEATURES -- $INPUT_ARG prove --system groth16 $OUT_ARG 2>&1 | tee ../prove-groth16.log
 
       - name: "Upload logs and fixture"
         if: always()
@@ -87,4 +112,5 @@ jobs:
           path: |
             research/zk-mldsa-groth16/*.log
             research/zk-mldsa-groth16/contracts/test/fixtures/latch-mldsa44-groth16-fixture.json
+            research/zk-mldsa-groth16/proofs/
           if-no-files-found: warn

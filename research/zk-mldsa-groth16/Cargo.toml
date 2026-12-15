@@ -3,7 +3,7 @@
 # they need the SP1 toolchain, which does not run on Windows.
 [workspace]
 members = ["lib", "bench"]
-exclude = ["program", "script"]
+exclude = ["program", "script", "vendor"]
 resolver = "2"
 
 [profile.release]

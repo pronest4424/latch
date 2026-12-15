@@ -1,0 +1,66 @@
+diff -ru upstream/src/lib.rs sha3-0.10.9-sp1/src/lib.rs
+--- upstream/src/lib.rs	2006-07-24 09:21:28.000000000 +0800
++++ sha3-0.10.9-sp1/src/lib.rs	2026-12-15 16:37:42.830597400 +0800
+@@ -63,7 +63,8 @@
+     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/6ee8e381/logo.svg",
+     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/6ee8e381/logo.svg"
+ )]
+-#![forbid(unsafe_code)]
++// SP1 patch: the zkVM build calls the keccak_permute syscall (src/succinct.rs); forbid stays on for every other target.
++#![cfg_attr(not(all(target_os = "zkvm", target_vendor = "succinct")), forbid(unsafe_code))]
+ #![warn(missing_docs, rust_2018_idioms)]
+ 
+ pub use digest::{self, Digest};
+@@ -87,6 +88,9 @@
+ mod macros;
+ mod state;
+ 
++#[cfg(all(target_os = "zkvm", target_vendor = "succinct"))]
++pub mod succinct;
++
+ use crate::state::Sha3State;
+ 
+ // Paddings
+diff -ru upstream/src/state.rs sha3-0.10.9-sp1/src/state.rs
+--- upstream/src/state.rs	2006-07-24 09:21:28.000000000 +0800
++++ sha3-0.10.9-sp1/src/state.rs	2026-12-15 16:37:42.849381300 +0800
+@@ -2,6 +2,9 @@
+ #[cfg(feature = "zeroize")]
+ use zeroize::{Zeroize, ZeroizeOnDrop};
+ 
++#[cfg(all(target_os = "zkvm", target_vendor = "succinct"))]
++use crate::succinct;
++
+ const PLEN: usize = 25;
+ const DEFAULT_ROUND_COUNT: usize = 24;
+ 
+@@ -46,7 +49,7 @@
+             *s ^= u64::from_le_bytes(b.try_into().unwrap());
+         }
+ 
+-        keccak::p1600(&mut self.state, self.round_count);
++        self.permute();
+     }
+ 
+     #[inline(always)]
+@@ -58,6 +61,18 @@
+ 
+     #[inline(always)]
+     pub(crate) fn permute(&mut self) {
+-        keccak::p1600(&mut self.state, self.round_count);
++        #[cfg(all(target_os = "zkvm", target_vendor = "succinct"))]
++        {
++            if self.round_count == DEFAULT_ROUND_COUNT {
++                succinct::keccak_permute(&mut self.state);
++            } else {
++                keccak::p1600(&mut self.state, self.round_count);
++            }
++        }
++
++        #[cfg(not(all(target_os = "zkvm", target_vendor = "succinct")))]
++        {
++            keccak::p1600(&mut self.state, self.round_count);
++        }
+     }
+ }
+Only in sha3-0.10.9-sp1/src: succinct.rs
