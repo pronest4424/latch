@@ -53,8 +53,31 @@ The signature path (`execute`) ignores the switch: the account never depends on 
 
 ## Making a proof
 
-The console does not prove in the browser. Proofs are made with the workflow in the repository
-(`.github/workflows/zk-mldsa-proof.yml`) from a JSON file with the public key, the digest and the signature:
+### From the console
+
+On a ZK account's page, the **ZK proofs** tab has a **Pay with a proof** panel (beta):
+
+1. Build the calls and pick how long the request stays valid (6 hours to 7 days).
+2. Sign with the account's key, as for any payment. Nothing is sent yet.
+3. The Latch server checks the request against the chain (an official ZK account, proofs on, the digest at the
+   current nonce, a valid ML-DSA-44 signature) and starts the prover, a GitHub Actions workflow
+   (`.github/workflows/zk-account-proof.yml`) that builds the pinned guest and checks its vkey first.
+4. About 40 minutes later the proof comes back. The server keeps it only if the account's own proof verifier accepts it
+   on-chain. The page then offers **Send with proof**: your wallet relays `executeWithProof` and pays the gas.
+
+Things to know:
+
+- The prover runs in public CI, so the signed operation is public while it is proved. Anyone who sees it can only run
+  exactly that operation (with the signature, at the full price), never anything else.
+- Do not sign another operation for the account until this one has run: the nonce would move and the proof would no
+  longer match.
+- One proof is made at a time, with a daily limit per server. If the prover is busy, try again later; the signature
+  path always works.
+
+### By hand
+
+The workflow in the repository (`.github/workflows/zk-mldsa-proof.yml`) proves a JSON file with the public key, the
+digest and the signature:
 
 1. Sign the operation's digest (`executeDigest(calls, deadline)`) with the account's ML-DSA-44 key, context `latch/v1`.
    Pick a deadline that leaves room for proving.

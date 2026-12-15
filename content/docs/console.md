@@ -47,8 +47,9 @@ Keep the cold key as a separate keyfile, offline. See [LatchControllerV2](/docs/
 Where the ZK account factory is deployed (mainnet), the account form offers a third type, **ZK account**, with a box
 for whether it accepts ZK proofs from the start. A ZK account's page has the usual tabs (its `execute` is the same as
 an ML-DSA account's) plus **ZK proofs**: whether proofs are on, the proof verifier and program vkey, a signed switch
-for the owner and an off-only switch for the guardian wallet. The console does not make proofs; see
-[LatchZKAccount](/docs/latch-zk-account) for how to make one and send it.
+for the owner and an off-only switch for the guardian wallet. Its **Pay with a proof** panel (beta) signs an operation in
+the browser, has the Latch prover make the proof on GitHub Actions (about 40 minutes) and then sends it from your
+wallet. See [LatchZKAccount](/docs/latch-zk-account#making-a-proof).
 
 ## Safe guard
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { encodeAbiParameters, encodeFunctionData, erc20Abi, formatEther, isAddress, keccak256, parseEther, zeroAddress, type Address, type Hex } from "viem";
 import { accountDigest, erc1271Digest, fingerprint, type Call } from "@/lib/latch/digest";
 import { CHAINS, explorer, type NetworkName } from "@/lib/latch/chains";
-import { accountAbi, encodeAccountExecute, encodeHybridExecute, hybridAbi, selfCall } from "@/lib/latch/abi";
+import { accountAbi, encodeAccountExecute, encodeHybridExecute, encodeZkExecuteWithProof, hybridAbi, selfCall } from "@/lib/latch/abi";
 import { formatDelay } from "@/lib/inspect/inspect";
 import { useStore, actions } from "@/lib/client/store";
 import { publicClient, relay, useWallet } from "@/lib/client/wallet";
@@ -527,7 +527,205 @@ function ZkProofs(c: Ctx) {
         </div>
         {ex.ui}
       </Panel>
+      {on && <PayWithProof {...c} />}
     </div>
+  );
+}
+
+type ZkJob = {
+  id: string;
+  calls: { target: Address; value: string; data: Hex }[];
+  deadline: number;
+  nonce: string;
+  digest: Hex;
+  status: "queued" | "proving" | "ready" | "failed";
+  proof: Hex | null;
+  proveSeconds: number | null;
+  error: string | null;
+  createdAt: string;
+};
+
+const jobKey = (network: NetworkName, address: Address) => `latch.zkjob.${network}.${address.toLowerCase()}`;
+
+/** Sign an operation here, let the Latch prover (GitHub Actions) make the proof, then send it with any wallet. */
+function PayWithProof(c: Ctx) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [rows, setRows] = useState<Row[]>([emptyRow("eth")]);
+  const [hours, setHours] = useState("24");
+  const [signing, setSigning] = useState<{ calls: Call[]; deadline: bigint; digest: Hex; nonce: bigint } | null>(null);
+  const [job, setJob] = useState<ZkJob | null>(null);
+  const [err, setErr] = useState("");
+  const [sent, setSent] = useState<Hex | null>(null);
+  const [sending, setSending] = useState(false);
+  const key = jobKey(c.network, c.address);
+
+  useEffect(() => {
+    fetch("/api/zk-proofs")
+      .then((r) => r.json())
+      .then((j: { enabled?: boolean }) => setEnabled(!!j.enabled))
+      .catch(() => setEnabled(false));
+    const saved = typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+    if (saved) void poll(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  async function poll(id: string) {
+    const r = await fetch(`/api/zk-proofs/${id}`).catch(() => null);
+    if (!r || !r.ok) return;
+    const j = (await r.json()) as ZkJob;
+    // A proof for a nonce the account has already used is of no further use.
+    if (j.status !== "failed" && BigInt(j.nonce) < c.state.nonce) {
+      window.localStorage.removeItem(key);
+      return setJob(null);
+    }
+    setJob(j);
+  }
+
+  useEffect(() => {
+    if (!job || (job.status !== "queued" && job.status !== "proving")) return;
+    const t = setInterval(() => void poll(job.id), 30_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id, job?.status]);
+
+  async function prepare() {
+    setErr("");
+    try {
+      const calls = await Promise.all(rows.map((r) => rowToCall(c.network, r)));
+      const nonce = (await publicClient(c.network).readContract({ address: c.address, abi: accountAbi, functionName: "nonce" })) as bigint;
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + Number(hours) * 3600);
+      const digest = accountDigest({ chainId: CHAINS[c.network].id, account: c.address, nonce, deadline, calls });
+      setSigning({ calls, deadline, digest, nonce });
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  async function submit(sig: Hex) {
+    const s = signing!;
+    setSigning(null);
+    setErr("");
+    const res = await fetch("/api/zk-proofs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        network: c.network,
+        account: c.address,
+        calls: s.calls.map((x) => ({ target: x.target, value: x.value.toString(), data: x.data })),
+        deadline: Number(s.deadline),
+        signature: sig,
+      }),
+    }).catch((e) => ({ ok: false, json: async () => ({ error: (e as Error).message }) }) as Response);
+    const j = (await res.json()) as ZkJob & { error?: string };
+    if (!res.ok) return setErr(j.error ?? "The server refused the request.");
+    window.localStorage.setItem(key, j.id);
+    setJob(j);
+  }
+
+  async function send() {
+    if (!job?.proof) return;
+    setSending(true);
+    setErr("");
+    try {
+      const calls = job.calls.map((x) => ({ target: x.target, value: BigInt(x.value), data: x.data }));
+      const { hash } = await relay(c.network, { to: c.address, data: encodeZkExecuteWithProof(calls, BigInt(job.deadline), job.proof) });
+      setSent(hash);
+      window.localStorage.removeItem(key);
+      await c.reload();
+    } catch (e) {
+      setErr((e as Error).message.split("\n")[0]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const minutes = job ? Math.round((Date.now() - Date.parse(job.createdAt)) / 60_000) : 0;
+  return (
+    <Panel title="Pay with a proof" note="beta" className="lg:col-span-2">
+      <div className="space-y-4 text-sm">
+        <p className="text-paper-dim">
+          Build the calls and sign them with this account&apos;s key, as for Pay or call. Nothing is sent yet: the Latch prover makes the proof on GitHub Actions
+          (about 40 minutes, one proof at a time), and when it is ready any wallet can send it with <code>executeWithProof</code>.
+        </p>
+        <Note tone="warn">
+          The prover runs in public CI, so your signed operation is public while it is proved. Anyone who sees it can only run exactly that operation,
+          never anything else. Do not sign another operation for this account until this one has run: the nonce would move and the proof would expire.
+        </Note>
+        {enabled === false && <Note tone="info">Proving from the console is not switched on on this server yet. You can still make a proof with the workflow in the repository.</Note>}
+
+        {!job && (
+          <>
+            <CallRows rows={rows} setRows={setRows} />
+            <Field label="Valid for" hint="The proof must be sent before this. Leave room for proving and a queue.">
+              <Select value={hours} onChange={(e) => setHours(e.target.value)} aria-label="Valid for">
+                <option value="6">6 hours</option>
+                <option value="24">24 hours</option>
+                <option value="72">3 days</option>
+                <option value="168">7 days</option>
+              </Select>
+            </Field>
+            <Button disabled={!c.canSign || !enabled || !!signing} onClick={prepare}>
+              Sign and request a proof
+            </Button>
+          </>
+        )}
+
+        {job && (
+          <div className="space-y-2 border-t border-line pt-4">
+            <div>
+              <span className="text-paper-dim">Request </span>
+              <span className="hex">{job.id}</span> · nonce {job.nonce} · {job.calls.length} call{job.calls.length === 1 ? "" : "s"} · valid until {when(job.deadline)}
+            </div>
+            <div>
+              <span className="text-paper-dim">Digest words: </span>
+              {fingerprint(job.digest)}
+            </div>
+            {job.status === "queued" && <Note tone="info">Waiting for the prover ({minutes} min). This page checks every 30 seconds.</Note>}
+            {job.status === "proving" && <Note tone="info">Proving ({minutes} min so far, usually about 40). This page checks every 30 seconds.</Note>}
+            {job.status === "failed" && <Note tone="error">The proof failed: {job.error ?? "unknown error"}. Nothing was sent; you can request again.</Note>}
+            {job.status === "ready" && !sent && (
+              <>
+                <Note tone="ok">
+                  Proof ready ({job.proof ? (job.proof.length - 2) / 2 : 0} bytes{job.proveSeconds ? `, ${Math.round(job.proveSeconds / 60)} min` : ""}), checked against
+                  this account&apos;s proof verifier on-chain.
+                </Note>
+                <Button onClick={send} disabled={sending}>
+                  {sending ? "Sending…" : "Send with proof (your wallet pays gas)"}
+                </Button>
+              </>
+            )}
+            {sent && (
+              <Note tone="ok">
+                Sent with the proof.{" "}
+                <a className="underline" href={explorer(c.network, "tx", sent)} target="_blank" rel="noreferrer">
+                  View the transaction
+                </a>
+              </Note>
+            )}
+            {(job.status === "failed" || sent) && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  window.localStorage.removeItem(key);
+                  setJob(null);
+                  setSent(null);
+                }}
+              >
+                New request
+              </Button>
+            )}
+          </div>
+        )}
+        {err && <Note tone="error">{err}</Note>}
+      </div>
+      {signing && c.keys[0] && (
+        <UnlockSign
+          req={{ key: c.keys[0], digest: signing.digest, summary: `Proof request: ${signing.calls.length} call${signing.calls.length === 1 ? "" : "s"} from ${c.address.slice(0, 8)}…, nonce ${signing.nonce}` }}
+          onSigned={(sig) => void submit(sig)}
+          onCancel={() => setSigning(null)}
+        />
+      )}
+    </Panel>
   );
 }
 
