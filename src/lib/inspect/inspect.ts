@@ -36,6 +36,8 @@ export function isOfficialLatchProxy(network: NetworkName, code: Hex | undefined
       ? [impls.LatchAccount]
       : claimed === KIND_HYBRID
         ? [impls.LatchHybridAccount]
+        : claimed === KIND_ZK
+          ? [impls.LatchZKAccount]
         : claimed === KIND_CONTROLLER
           ? [impls.LatchController, impls.LatchControllerV2]
           : [];
@@ -126,6 +128,7 @@ const SLOT_BEACON = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b3
 
 const KIND_ACCOUNT = keccak256(stringToBytes("latch.account.v1"));
 const KIND_HYBRID = keccak256(stringToBytes("latch.hybrid.v1"));
+const KIND_ZK = keccak256(stringToBytes("latch.zkaccount.v1"));
 const KIND_CONTROLLER = keccak256(stringToBytes("latch.controller.v1"));
 const KIND_SAFE_GUARD = keccak256(stringToBytes("latch.safe.guard.v1"));
 /** Safe v1.3+ keeps its transaction guard here: keccak256("guard_manager.guard.address"). */
@@ -260,7 +263,7 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
     const claimed = await read<Hex>(address, abi.b32("latchKind"), "latchKind");
     // latchKind() can be copied by any contract: only a proxy of an official Latch implementation counts.
     let kind = claimed;
-    if (claimed === KIND_ACCOUNT || claimed === KIND_HYBRID || claimed === KIND_CONTROLLER) {
+    if (claimed === KIND_ACCOUNT || claimed === KIND_HYBRID || claimed === KIND_ZK || claimed === KIND_CONTROLLER) {
       if (!isOfficialLatchProxy(network, code, claimed)) {
         kind = null;
         node.label = "Contract that claims to be a Latch contract";
@@ -269,11 +272,25 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
         );
       }
     }
-    if (kind === KIND_ACCOUNT || kind === KIND_HYBRID || kind === KIND_CONTROLLER) {
-      node.kind = kind === KIND_ACCOUNT ? "latch-account" : kind === KIND_HYBRID ? "latch-hybrid" : "latch-controller";
+    if (kind === KIND_ACCOUNT || kind === KIND_HYBRID || kind === KIND_ZK || kind === KIND_CONTROLLER) {
+      node.kind = kind === KIND_ACCOUNT || kind === KIND_ZK ? "latch-account" : kind === KIND_HYBRID ? "latch-hybrid" : "latch-controller";
       node.label =
-        kind === KIND_ACCOUNT ? "Latch account (ML-DSA-44)" : kind === KIND_HYBRID ? "Latch hybrid (ML-DSA + SLH-DSA)" : "Latch controller (timelocked, ML-DSA-44)";
+        kind === KIND_ACCOUNT
+          ? "Latch account (ML-DSA-44)"
+          : kind === KIND_ZK
+            ? "Latch ZK account (ML-DSA-44, optional ZK proof path)"
+            : kind === KIND_HYBRID
+              ? "Latch hybrid (ML-DSA + SLH-DSA)"
+              : "Latch controller (timelocked, ML-DSA-44)";
       node.exposure = "pq";
+      if (kind === KIND_ZK) {
+        const proofs = await read<boolean>(address, [{ type: "function", name: "proofsEnabled", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] }] as const, "proofsEnabled");
+        node.detail.push(
+          proofs
+            ? "ZK proofs are on: an SP1 Groth16 proof that its ML-DSA-44 signature verified is accepted too. That adds trust in SP1 and its Groth16 setup on top of ML-DSA-44; the guardian or the owner can switch it off."
+            : "ZK proofs are off: only the ML-DSA-44 signature itself is accepted.",
+        );
+      }
       if (kind === KIND_CONTROLLER) {
         const delay = await read<bigint>(address, abi.u256("delay"), "delay");
         if (delay != null) node.detail.push(`Every change waits ${formatDelay(Number(delay))} in public before it can run.`);

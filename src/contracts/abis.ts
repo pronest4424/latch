@@ -5308,6 +5308,1509 @@ export const latchBatchVerifierAbi = [
   }
 ] as const;
 
+export const latchZKAccountAbi = [
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "mldsaVerifier_",
+        "type": "address",
+        "internalType": "contract IMLDSA44Verifier"
+      },
+      {
+        "name": "proofVerifier_",
+        "type": "address",
+        "internalType": "contract IMLDSAProofVerifier"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "receive",
+    "stateMutability": "payable"
+  },
+  {
+    "type": "function",
+    "name": "CONTEXT",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "LIMIT_RAISE_DELAY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MAX_RECOVERY_DELAY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MIN_RECOVERY_DELAY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MLDSA_SIG_LENGTH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "TAG_1271",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "TAG_ACCOUNT",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "accountState",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "nonce_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "dailyLimit_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "spentToday",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "pendingLimit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "pendingLimitEta",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "guardian_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay_",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "pendingRecoveryKeyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "recoveryEta",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "applyDailyLimit",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "cancelDailyLimit",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "cancelRecovery",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "dailyLimit",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "disableProofs",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "erc1271Digest",
+    "inputs": [
+      {
+        "name": "hash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "execute",
+    "inputs": [
+      {
+        "name": "calls",
+        "type": "tuple[]",
+        "internalType": "struct LatchAccountBase.Call[]",
+        "components": [
+          {
+            "name": "target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "value",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          }
+        ]
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "sig",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "executeDigest",
+    "inputs": [
+      {
+        "name": "calls",
+        "type": "tuple[]",
+        "internalType": "struct LatchAccountBase.Call[]",
+        "components": [
+          {
+            "name": "target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "value",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          }
+        ]
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "executeRecovery",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "executeWithProof",
+    "inputs": [
+      {
+        "name": "calls",
+        "type": "tuple[]",
+        "internalType": "struct LatchAccountBase.Call[]",
+        "components": [
+          {
+            "name": "target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "value",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "data",
+            "type": "bytes",
+            "internalType": "bytes"
+          }
+        ]
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "proof",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "guardian",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "initialize",
+    "inputs": [
+      {
+        "name": "pk",
+        "type": "bytes",
+        "internalType": "bytes"
+      },
+      {
+        "name": "guardian_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay_",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "dailyLimit_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proofsEnabled_",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "initiateRecovery",
+    "inputs": [
+      {
+        "name": "newPk",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "isValidSignature",
+    "inputs": [
+      {
+        "name": "hash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sig",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "keyHash",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "latchKind",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "mldsaVerifier",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMLDSA44Verifier"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "nonce",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "onERC1155BatchReceived",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "onERC1155Received",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "onERC721Received",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "proofVerifier",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMLDSAProofVerifier"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "proofsEnabled",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "publicKey",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "recoveryDelay",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "remainingToday",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "rotateKey",
+    "inputs": [
+      {
+        "name": "newPk",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setDailyLimit",
+    "inputs": [
+      {
+        "name": "newLimit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setGuardian",
+    "inputs": [
+      {
+        "name": "guardian_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay_",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setProofsEnabled",
+    "inputs": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "supportsInterface",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "event",
+    "name": "DailyLimitCancelled",
+    "inputs": [
+      {
+        "name": "cancelledLimit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "DailyLimitChanged",
+    "inputs": [
+      {
+        "name": "oldLimit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "newLimit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "DailyLimitScheduled",
+    "inputs": [
+      {
+        "name": "newLimit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "eta",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Executed",
+    "inputs": [
+      {
+        "name": "nonce",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "digest",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "calls",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "value",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "GuardianChanged",
+    "inputs": [
+      {
+        "name": "guardian",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "KeyRotated",
+    "inputs": [
+      {
+        "name": "oldKeyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "newKeyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ProofsEnabledChanged",
+    "inputs": [
+      {
+        "name": "enabled",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Received",
+    "inputs": [
+      {
+        "name": "from",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RecoveryCancelled",
+    "inputs": [
+      {
+        "name": "newKeyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RecoveryExecuted",
+    "inputs": [
+      {
+        "name": "newKeyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RecoveryInitiated",
+    "inputs": [
+      {
+        "name": "guardian",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newKeyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "eta",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "AlreadyInitialized",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "CallFailed",
+    "inputs": [
+      {
+        "name": "index",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "returnData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DailyLimitExceeded",
+    "inputs": [
+      {
+        "name": "requested",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "remaining",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DailyLimitNotReady",
+    "inputs": [
+      {
+        "name": "eta",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "Expired",
+    "inputs": [
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InvalidPublicKey",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidRecoveryDelay",
+    "inputs": [
+      {
+        "name": "delay",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InvalidSignature",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoPendingDailyLimit",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoPendingRecovery",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OnlyGuardian",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OnlySelf",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OnlySelfOrGuardian",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ProofsDisabled",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "RecoveryNotReady",
+    "inputs": [
+      {
+        "name": "eta",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "SSTORE2ReadOutOfBounds",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SSTORE2WriteFailed",
+    "inputs": []
+  }
+] as const;
+
+export const latchZKAccountFactoryAbi = [
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "mldsaVerifier_",
+        "type": "address",
+        "internalType": "contract IMLDSA44Verifier"
+      },
+      {
+        "name": "proofVerifier_",
+        "type": "address",
+        "internalType": "contract IMLDSAProofVerifier"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "create",
+    "inputs": [
+      {
+        "name": "pk",
+        "type": "bytes",
+        "internalType": "bytes"
+      },
+      {
+        "name": "guardian",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "dailyLimit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proofsEnabled",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "salt",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "deploymentSalt",
+    "inputs": [
+      {
+        "name": "keyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "guardian",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "dailyLimit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proofsEnabled",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "salt",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "implementation",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isDeployed",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "mldsaVerifier",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMLDSA44Verifier"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "predict",
+    "inputs": [
+      {
+        "name": "pk",
+        "type": "bytes",
+        "internalType": "bytes"
+      },
+      {
+        "name": "guardian",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "dailyLimit",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "proofsEnabled",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "salt",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "proofVerifier",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMLDSAProofVerifier"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "AccountCreated",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "keyHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "guardian",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "recoveryDelay",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      },
+      {
+        "name": "dailyLimit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "proofsEnabled",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "salt",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "ProxyDeployFailed",
+    "inputs": []
+  }
+] as const;
+
+export const latchMLDSAProofVerifierAbi = [
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "sp1Verifier",
+        "type": "address",
+        "internalType": "contract ISP1Verifier"
+      },
+      {
+        "name": "programVKey",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "PROGRAM_VKEY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "PROOF_LENGTH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "SP1_VERIFIER",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ISP1Verifier"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "SP1_VERIFIER_HASH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "VERIFY_GAS_LIMIT",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "publicValues",
+    "inputs": [
+      {
+        "name": "keyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "digest",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "verifyProof",
+    "inputs": [
+      {
+        "name": "keyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "digest",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "proof",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "error",
+    "name": "VerifierAcceptsBogusProof",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "VerifierHasNoCode",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "WrongVerifierVersion",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroProgramVKey",
+    "inputs": []
+  }
+] as const;
+
 export const latchSafeGuardBytecode = "0x60c060405234801561001057600080fd5b506040516112d63803806112d683398101604081905261002f916102ed565b6001600160a01b03808416608052821660a05261004b81610053565b50505061045e565b6105208151146100765760405163145a1fdd60e31b815260040160405180910390fd5b608051604051637be00ee760e11b81526000916001600160a01b03169063f7c01dce906100a7908590600401610350565b600060405180830381865afa1580156100c4573d6000803e3d6000fd5b505050506040513d6000823e601f3d908101601f191682016040526100ec9190810190610383565b9050600061011b83836040516020016101069291906103b7565b60408051601f1981840301815291905261017d565b6001805485516020870120600080546001600160a01b0319166001600160a01b0386161781559281905560405193945090929091829184917ffd183d4c203ab892b8e846399280cb7c663e815d951950a167386a86af9fbe5491a35050505050565b6000808251600161018e91906103e6565b90506160008111156101b35760405163fbad885d60e01b815260040160405180910390fd5b600081846040516020016101c892919061040d565b60405160208183030381529060405290508051602082016000f092506001600160a01b03831661020b5760405163fbad885d60e01b815260040160405180910390fd5b5050919050565b6001600160a01b038116811461022757600080fd5b50565b634e487b7160e01b600052604160045260246000fd5b60005b8381101561025b578181015183820152602001610243565b50506000910152565b600082601f83011261027557600080fd5b81516001600160401b0381111561028e5761028e61022a565b604051601f8201601f19908116603f011681016001600160401b03811182821017156102bc576102bc61022a565b6040528181528382016020018510156102d457600080fd5b6102e5826020830160208701610240565b949350505050565b60008060006060848603121561030257600080fd5b835161030d81610212565b602085015190935061031e81610212565b60408501519092506001600160401b0381111561033a57600080fd5b61034686828701610264565b9150509250925092565b602081526000825180602084015261036f816040850160208701610240565b601f01601f19169190910160400192915050565b60006020828403121561039557600080fd5b81516001600160401b038111156103ab57600080fd5b6102e584828501610264565b600083516103c9818460208801610240565b8351908301906103dd818360208801610240565b01949350505050565b8082018082111561040757634e487b7160e01b600052601160045260246000fd5b92915050565b606160f81b815260f083901b6001600160f01b03191660018201526880600c6000396000f360b81b6003820152815160009061045081600d850160208701610240565b91909101600d019392505050565b60805160a051610e1b6104bb60003960008181610140015281816102e601528181610328015281816103600152818161050501528181610547015281816105ea01526106e301526000818161010101526109020152610e1b6000f3fe608060405234801561001057600080fd5b50600436106100cf5760003560e01c806375f0bb521161008c578063e2a5649011610066578063e2a56490146101ff578063f52e6a7d14610225578063f793422314610238578063fe255a181461025f57600080fd5b806375f0bb52146101b05780638b706ed1146101c557806393271368146101ec57600080fd5b806301ffc9a7146100d4578063164a8c63146100fc578063186f03541461013b5780632e667c4e1461016257806361728f391461019657806363ffab31146101a8575b600080fd5b6100e76100e23660046109ef565b610282565b60405190151581526020015b60405180910390f35b6101237f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020016100f3565b6101237f000000000000000000000000000000000000000000000000000000000000000081565b610189604051806040016040528060088152602001676c617463682f763160c01b81525081565b6040516100f39190610a70565b6001545b6040519081526020016100f3565b6101896102b9565b6101c36101be366004610b5a565b6102db565b005b61019a7ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b5517781565b6101c36101fa366004610c4e565b6104fa565b7ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b5517761019a565b61019a610233366004610c7e565b610578565b61024663736bd41d60e11b81565b6040516001600160e01b031990911681526020016100f3565b6100e761026d366004610cb6565b60009081526002602052604090205460ff1690565b60006001600160e01b0319821663736bd41d60e11b14806102b357506001600160e01b031982166301ffc9a760e01b145b92915050565b600080546060916102d6916001600160a01b031690610520610649565b905090565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461035a5760405163067b92ef60e21b81523360048201526001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001660248201526044015b60405180910390fd5b600060017f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031663affed0e06040518163ffffffff1660e01b8152600401602060405180830381865afa1580156103bc573d6000803e3d6000fd5b505050506040513d601f19601f820116820180604052508101906103e09190610ccf565b6103ea9190610cfe565b905060006103f7826106d5565b90506000610404856107e7565b905080516000036104285760405163779f35b560e11b815260040160405180910390fd5b6000610435838686610578565b60008181526002602052604090205490915060ff161561046b5760405163ddcc4f9b60e01b815260048101829052602401610351565b61047581836108e0565b6104925760405163128d68b560e11b815260040160405180910390fd5b60008181526002602052604090819020805460ff1916600117905551849084907f42df1b7022a9a36487292dcb8b20380084da28648cd66eb3c21555553dca4149906104e19085815260200190565b60405180910390a3505050505050505050505050505050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146105745760405163067b92ef60e21b81523360048201526001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000166024820152604401610351565b5050565b60008084846040516020016105a09291909182526001600160a01b0316602082015260400190565b60408051808303601f1901815282825280516020918201207ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b551778285015246848401523060608501527f00000000000000000000000000000000000000000000000000000000000000006001600160a01b0316608085015260a084019690965260c0808401969096528151808403909601865260e090920190528351930192909220949350505050565b6060610654846109ce565b61065e8385610d11565b111561067d57604051631493b79960e21b815260040160405180910390fd5b8167ffffffffffffffff81111561069657610696610aa6565b6040519080825280601f01601f1916602001820160405280156106c0576020820181803683370190505b509050816001840160208301863c9392505050565b600080806001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016631b1a23ef60e31b61071a61012460043686610d24565b8761072a36610144816000610d24565b60405160200161073f96959493929190610d4e565b60408051601f198184030181529082905261075991610d8a565b600060405180830381855afa9150503d8060008114610794576040519150601f19603f3d011682016040523d82523d6000602084013e610799565b606091505b50915091508115806107ad57508051602014155b156107cb57604051630dabd0c960e41b815260040160405180910390fd5b808060200190518101906107df9190610ccf565b949350505050565b80516060906107f96109806040610d11565b811015610816575050604080516020810190915260008152919050565b60006108256109806040610d11565b61082f9083610cfe565b602081860181810180516040909201519394509092918314158061085557506109748214155b1561087457505060408051602081019091526000815295945050505050565b604080516109748082526109a0820190925290602082018180368337019050509550604081016020870160005b6109608110156108bb5782810151828201526020016108a1565b50610960918201516bffffffffffffffffffffffff1916910152509395945050505050565b6000805481906108fe906001600160a01b0316610520613c40610649565b90507f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031663ad882639828660405160200161094391815260200190565b60408051601f19818403018152828201825260088352676c617463682f763160c01b602084015290516001600160e01b031960e086901b16815261098d9392908990600401610da6565b602060405180830381865afa1580156109aa573d6000803e3d6000fd5b505050506040513d601f19601f820116820180604052508101906107df9190610dfe565b6001600160a01b0381163b80156109ea576102b3600182610cfe565b919050565b600060208284031215610a0157600080fd5b81356001600160e01b031981168114610a1957600080fd5b9392505050565b60005b83811015610a3b578181015183820152602001610a23565b50506000910152565b60008151808452610a5c816020860160208601610a20565b601f01601f19169290920160200192915050565b602081526000610a196020830184610a44565b6001600160a01b0381168114610a9857600080fd5b50565b80356109ea81610a83565b634e487b7160e01b600052604160045260246000fd5b600082601f830112610acd57600080fd5b813567ffffffffffffffff811115610ae757610ae7610aa6565b604051601f8201601f19908116603f0116810167ffffffffffffffff81118282101715610b1657610b16610aa6565b604052818152838201602001851015610b2e57600080fd5b816020850160208301376000918101602001919091529392505050565b8035600281106109ea57600080fd5b60008060008060008060008060008060006101608c8e031215610b7c57600080fd5b610b858c610a9b565b9a5060208c0135995060408c013567ffffffffffffffff811115610ba857600080fd5b610bb48e828f01610abc565b995050610bc360608d01610b4b565b975060808c0135965060a08c0135955060c08c01359450610be660e08d01610a9b565b9350610bf56101008d01610a9b565b92506101208c013567ffffffffffffffff811115610c1257600080fd5b610c1e8e828f01610abc565b925050610c2e6101408d01610a9b565b90509295989b509295989b9093969950565b8015158114610a9857600080fd5b60008060408385031215610c6157600080fd5b823591506020830135610c7381610c40565b809150509250929050565b600080600060608486031215610c9357600080fd5b833592506020840135610ca581610a83565b929592945050506040919091013590565b600060208284031215610cc857600080fd5b5035919050565b600060208284031215610ce157600080fd5b5051919050565b634e487b7160e01b600052601160045260246000fd5b818103818111156102b3576102b3610ce8565b808201808211156102b3576102b3610ce8565b60008085851115610d3457600080fd5b83861115610d4157600080fd5b5050820193919092039150565b6001600160e01b031987168152848660048301376000858201856004820152838560248301376000930160240192835250909695505050505050565b60008251610d9c818460208701610a20565b9190910192915050565b608081526000610db96080830187610a44565b8281036020840152610dcb8187610a44565b90508281036040840152610ddf8186610a44565b90508281036060840152610df38185610a44565b979650505050505050565b600060208284031215610e1057600080fd5b8151610a1981610c4056" as const;
 
 export const latchSafeGuardRuntime = "0x608060405234801561001057600080fd5b50600436106100cf5760003560e01c806375f0bb521161008c578063e2a5649011610066578063e2a56490146101ff578063f52e6a7d14610225578063f793422314610238578063fe255a181461025f57600080fd5b806375f0bb52146101b05780638b706ed1146101c557806393271368146101ec57600080fd5b806301ffc9a7146100d4578063164a8c63146100fc578063186f03541461013b5780632e667c4e1461016257806361728f391461019657806363ffab31146101a8575b600080fd5b6100e76100e23660046109ef565b610282565b60405190151581526020015b60405180910390f35b6101237f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020016100f3565b6101237f000000000000000000000000000000000000000000000000000000000000000081565b610189604051806040016040528060088152602001676c617463682f763160c01b81525081565b6040516100f39190610a70565b6001545b6040519081526020016100f3565b6101896102b9565b6101c36101be366004610b5a565b6102db565b005b61019a7ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b5517781565b6101c36101fa366004610c4e565b6104fa565b7ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b5517761019a565b61019a610233366004610c7e565b610578565b61024663736bd41d60e11b81565b6040516001600160e01b031990911681526020016100f3565b6100e761026d366004610cb6565b60009081526002602052604090205460ff1690565b60006001600160e01b0319821663736bd41d60e11b14806102b357506001600160e01b031982166301ffc9a760e01b145b92915050565b600080546060916102d6916001600160a01b031690610520610649565b905090565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461035a5760405163067b92ef60e21b81523360048201526001600160a01b037f00000000000000000000000000000000000000000000000000000000000000001660248201526044015b60405180910390fd5b600060017f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031663affed0e06040518163ffffffff1660e01b8152600401602060405180830381865afa1580156103bc573d6000803e3d6000fd5b505050506040513d601f19601f820116820180604052508101906103e09190610ccf565b6103ea9190610cfe565b905060006103f7826106d5565b90506000610404856107e7565b905080516000036104285760405163779f35b560e11b815260040160405180910390fd5b6000610435838686610578565b60008181526002602052604090205490915060ff161561046b5760405163ddcc4f9b60e01b815260048101829052602401610351565b61047581836108e0565b6104925760405163128d68b560e11b815260040160405180910390fd5b60008181526002602052604090819020805460ff1916600117905551849084907f42df1b7022a9a36487292dcb8b20380084da28648cd66eb3c21555553dca4149906104e19085815260200190565b60405180910390a3505050505050505050505050505050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146105745760405163067b92ef60e21b81523360048201526001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000166024820152604401610351565b5050565b60008084846040516020016105a09291909182526001600160a01b0316602082015260400190565b60408051808303601f1901815282825280516020918201207ffa391c075927d0593d934b54cf262f8b2bde764f07a2180913cfa6fbc2b551778285015246848401523060608501527f00000000000000000000000000000000000000000000000000000000000000006001600160a01b0316608085015260a084019690965260c0808401969096528151808403909601865260e090920190528351930192909220949350505050565b6060610654846109ce565b61065e8385610d11565b111561067d57604051631493b79960e21b815260040160405180910390fd5b8167ffffffffffffffff81111561069657610696610aa6565b6040519080825280601f01601f1916602001820160405280156106c0576020820181803683370190505b509050816001840160208301863c9392505050565b600080806001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016631b1a23ef60e31b61071a61012460043686610d24565b8761072a36610144816000610d24565b60405160200161073f96959493929190610d4e565b60408051601f198184030181529082905261075991610d8a565b600060405180830381855afa9150503d8060008114610794576040519150601f19603f3d011682016040523d82523d6000602084013e610799565b606091505b50915091508115806107ad57508051602014155b156107cb57604051630dabd0c960e41b815260040160405180910390fd5b808060200190518101906107df9190610ccf565b949350505050565b80516060906107f96109806040610d11565b811015610816575050604080516020810190915260008152919050565b60006108256109806040610d11565b61082f9083610cfe565b602081860181810180516040909201519394509092918314158061085557506109748214155b1561087457505060408051602081019091526000815295945050505050565b604080516109748082526109a0820190925290602082018180368337019050509550604081016020870160005b6109608110156108bb5782810151828201526020016108a1565b50610960918201516bffffffffffffffffffffffff1916910152509395945050505050565b6000805481906108fe906001600160a01b0316610520613c40610649565b90507f00000000000000000000000000000000000000000000000000000000000000006001600160a01b031663ad882639828660405160200161094391815260200190565b60408051601f19818403018152828201825260088352676c617463682f763160c01b602084015290516001600160e01b031960e086901b16815261098d9392908990600401610da6565b602060405180830381865afa1580156109aa573d6000803e3d6000fd5b505050506040513d601f19601f820116820180604052508101906107df9190610dfe565b6001600160a01b0381163b80156109ea576102b3600182610cfe565b919050565b600060208284031215610a0157600080fd5b81356001600160e01b031981168114610a1957600080fd5b9392505050565b60005b83811015610a3b578181015183820152602001610a23565b50506000910152565b60008151808452610a5c816020860160208601610a20565b601f01601f19169290920160200192915050565b602081526000610a196020830184610a44565b6001600160a01b0381168114610a9857600080fd5b50565b80356109ea81610a83565b634e487b7160e01b600052604160045260246000fd5b600082601f830112610acd57600080fd5b813567ffffffffffffffff811115610ae757610ae7610aa6565b604051601f8201601f19908116603f0116810167ffffffffffffffff81118282101715610b1657610b16610aa6565b604052818152838201602001851015610b2e57600080fd5b816020850160208301376000918101602001919091529392505050565b8035600281106109ea57600080fd5b60008060008060008060008060008060006101608c8e031215610b7c57600080fd5b610b858c610a9b565b9a5060208c0135995060408c013567ffffffffffffffff811115610ba857600080fd5b610bb48e828f01610abc565b995050610bc360608d01610b4b565b975060808c0135965060a08c0135955060c08c01359450610be660e08d01610a9b565b9350610bf56101008d01610a9b565b92506101208c013567ffffffffffffffff811115610c1257600080fd5b610c1e8e828f01610abc565b925050610c2e6101408d01610a9b565b90509295989b509295989b9093969950565b8015158114610a9857600080fd5b60008060408385031215610c6157600080fd5b823591506020830135610c7381610c40565b809150509250929050565b600080600060608486031215610c9357600080fd5b833592506020840135610ca581610a83565b929592945050506040919091013590565b600060208284031215610cc857600080fd5b5035919050565b600060208284031215610ce157600080fd5b5051919050565b634e487b7160e01b600052601160045260246000fd5b818103818111156102b3576102b3610ce8565b808201808211156102b3576102b3610ce8565b60008085851115610d3457600080fd5b83861115610d4157600080fd5b5050820193919092039150565b6001600160e01b031987168152848660048301376000858201856004820152838560248301376000930160240192835250909695505050505050565b60008251610d9c818460208701610a20565b9190910192915050565b608081526000610db96080830187610a44565b8281036020840152610dcb8187610a44565b90508281036040840152610ddf8186610a44565b90508281036060840152610df38185610a44565b979650505050505050565b600060208284031215610e1057600080fd5b8151610a1981610c4056" as const;

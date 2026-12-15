@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { accountAbi, controllerAbi, hybridAbi } from "@/lib/latch/abi";
+import { accountAbi, controllerAbi, hybridAbi, zkAccountAbi } from "@/lib/latch/abi";
 import { verifierAbi } from "@/components/reference/chain-abi";
 
 // ABI downloads for the Developers page. The SDK ABIs are the hand-written ones the site and CLI use; the
 // verifier ABIs come from the Foundry build when it is present.
-const SDK = { account: accountAbi, hybrid: hybridAbi, controller: controllerAbi } as const;
+const SDK = { account: accountAbi, hybrid: hybridAbi, "zk-account": zkAccountAbi, controller: controllerAbi } as const;
 const BUILT = { "mldsa44-verifier": "MLDSA44Verifier", "slh-verifier": "SLHDSASha2128sVerifier" } as const;
 
 const ABI_FILES = [...Object.keys(SDK), ...Object.keys(BUILT)];

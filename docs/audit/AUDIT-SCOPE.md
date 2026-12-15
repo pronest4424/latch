@@ -64,12 +64,14 @@ build drops the CBOR metadata hash). LatchSafeGuard has no shared deployment: ea
 None of the contracts has an owner or an upgrade path; a finding in deployed code is fixed by deploying new
 contracts, not by upgrading.
 
-## Addendum: ZK account (added 2026-12-15, not frozen yet)
+## Addendum: ZK account (added 2026-12-15, frozen at `b83f894`)
 
 New contracts that let an account authorise an operation with an SP1 Groth16 proof of its ML-DSA-44 signature
 instead of the signature itself. They do not change any file in the frozen scope above (they reuse
-`LatchAccountBase`, `LatchMLDSAKey`, `MinimalProxy` and `SSTORE2` unchanged). Freeze them with their own commit hash
-before handing over.
+`LatchAccountBase`, `LatchMLDSAKey`, `MinimalProxy` and `SSTORE2` unchanged). Frozen at commit
+`b83f894f8fb49eee0195b5a7177389a9899d68ee` (merge of PR #2, 2026-12-15): the code deployed on mainnet (factory
+`0x438c160C67875547cD40D7dc89db1Fe351d51a22`, proof verifier `0x51ff6502B4eE36013808caD93A1855Ed21fE9F08`) and the
+guest whose vkey is in `research/zk-mldsa-groth16/program/vkey.txt`. Re-freeze if any of these files change.
 
 | File | Lines | SLOC | Notes |
 |---|---:|---:|---|

@@ -4,6 +4,7 @@ import { keccak256, stringToBytes, parseAbiItem } from "viem";
 export const KIND = {
   account: keccak256(stringToBytes("latch.account.v1")),
   hybrid: keccak256(stringToBytes("latch.hybrid.v1")),
+  zk: keccak256(stringToBytes("latch.zkaccount.v1")),
   controller: keccak256(stringToBytes("latch.controller.v1")),
 } as const;
 

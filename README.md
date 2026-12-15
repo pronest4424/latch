@@ -66,6 +66,13 @@ the console: a **watchtower** that sends signed webhook or Telegram alerts when 
 event, a **migration plan** on every authority report (the exact handover calls, simulated), and an **authority
 badge** (`/badge/<address>.svg`) for a README.
 
+New on mainnet since 2026-12-15: **LatchZKAccount**, an account that also accepts a 356-byte SP1 Groth16 proof of its
+ML-DSA-44 signature instead of the signature itself. The same transfer cost 301,654 gas with a proof and 2,572,673
+with the signature (8.5x); making the proof took about 36 minutes on a 4-core CI machine, and the signature path always
+stays available. Not audited: an [internal review](docs/audit/INTERNAL-REVIEW-ZK.md) fixed four findings before
+deployment. See [`research/zk-mldsa-groth16`](research/zk-mldsa-groth16) and the
+[docs page](https://www.latchlabs.tech/docs/latch-zk-account).
+
 The console also has a chain readiness tracker (18 chains, every entry sourced), an exposure checker for six EVM
 chains, portfolio and workspaces with migration plans, a signing lab, live evidence, a docs assistant, and off-chain
 credits for bulk reports and monitors.
@@ -119,6 +126,13 @@ because the build drops the CBOR metadata hash. Live bytecode and signature chec
 | LatchControllerFactory | [`0x63fF4312D177E5417914C305f753f9F57ECa452c`](https://robinhoodchain.blockscout.com/address/0x63fF4312D177E5417914C305f753f9F57ECa452c) |
 | LatchControllerV2Factory | [`0x431144B4239D9469C546383727e2bde409566651`](https://robinhoodchain.blockscout.com/address/0x431144B4239D9469C546383727e2bde409566651) |
 | LatchBatchVerifier | [`0x964371285Cf299C1e07d79fb65555FCCB0FBdA61`](https://robinhoodchain.blockscout.com/address/0x964371285Cf299C1e07d79fb65555FCCB0FBdA61) |
+| LatchZKAccountFactory | [`0x438c160C67875547cD40D7dc89db1Fe351d51a22`](https://robinhoodchain.blockscout.com/address/0x438c160C67875547cD40D7dc89db1Fe351d51a22) |
+| LatchMLDSAProofVerifier | [`0x51ff6502B4eE36013808caD93A1855Ed21fE9F08`](https://robinhoodchain.blockscout.com/address/0x51ff6502B4eE36013808caD93A1855Ed21fE9F08) |
+| SP1VerifierGroth16 v6.1.0 | [`0x359654101a6ac2134CFFbbF110B930438a0DfBe8`](https://robinhoodchain.blockscout.com/address/0x359654101a6ac2134CFFbbF110B930438a0DfBe8) |
+
+The ZK account contracts (added 2026-12-15, mainnet only) are verified on Sourcify too, with the
+`LatchZKAccount` implementation `0x0875E755576c527B59Ae71308e864dec39067D36`. Their end-to-end run is in
+[`contracts/deployments/e2e-zk-4663.json`](contracts/deployments/e2e-zk-4663.json).
 
 The deployment cost 8,872,525 gas (0.000178 ETH); the v2 contracts added 2,545,978 gas (0.000051 ETH). An end-to-end run the same day
 ([`contracts/deployments/e2e-4663.json`](contracts/deployments/e2e-4663.json)) made 9 transactions (41,860,556 gas,

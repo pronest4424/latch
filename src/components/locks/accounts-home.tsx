@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { encodeFunctionData, formatEther, isAddress, parseEther, zeroAddress, type Address, type Hex } from "viem";
-import { accountFactoryAbi, hybridFactoryAbi } from "@/lib/latch/abi";
+import { accountFactoryAbi, hybridFactoryAbi, zkAccountFactoryAbi } from "@/lib/latch/abi";
 import { deployments } from "@/lib/deployments";
 import { evidence } from "@/lib/evidence";
 import { actions, useStore } from "@/lib/client/store";
 import { publicClient, relay, useWallet } from "@/lib/client/wallet";
-import { readAccount, type AccountState } from "@/lib/client/latch-read";
+import { readAccount, type AccountKind, type AccountState } from "@/lib/client/latch-read";
 import { Button, Field, Hex as HexText, Input, Mark, Note, Panel } from "@/components/ui";
 import { CostEstimate, KeyPicker, TrackExisting, randomSalt, usePrediction } from "./create-form";
 
@@ -18,7 +18,7 @@ export function AccountsHome() {
       <CreateAccount />
       <div className="space-y-6">
         <YourAccounts />
-        <TrackExisting kinds={["account", "hybrid"]} title="Track an existing account" />
+        <TrackExisting kinds={["account", "hybrid", "zk"]} title="Track an existing account" />
         <Panel title="What happens next">
           <ol className="list-decimal space-y-2 pl-5 text-sm text-paper-dim">
             <li>Send ETH or tokens to the account address. Anyone can deposit.</li>
@@ -37,7 +37,9 @@ function CreateAccount() {
   const keys = useStore((s) => s.keys);
   const params = useSearchParams();
   const wallet = useWallet();
-  const [hybrid, setHybrid] = useState(params.get("hybrid") === "1");
+  const [type, setType] = useState<AccountKind>(params.get("hybrid") === "1" ? "hybrid" : params.get("zk") === "1" ? "zk" : "account");
+  const [proofsOn, setProofsOn] = useState(true);
+  const hybrid = type === "hybrid";
   const [mlId, setMlId] = useState("");
   const [slhId, setSlhId] = useState("");
   const [guardian, setGuardian] = useState("");
@@ -51,7 +53,8 @@ function CreateAccount() {
   useEffect(() => setSalt(randomSalt()), []);
 
   const dep = deployments()[network]?.contracts;
-  const factory = hybrid ? dep?.LatchHybridFactory?.address : dep?.LatchAccountFactory?.address;
+  const zkFactory = dep?.LatchZKAccountFactory?.address;
+  const factory = hybrid ? dep?.LatchHybridFactory?.address : type === "zk" ? zkFactory : dep?.LatchAccountFactory?.address;
   const ml = keys.find((k) => k.keyId === mlId);
   const slh = keys.find((k) => k.keyId === slhId);
   const guardianOk = guardian.trim() === "" || isAddress(guardian.trim());
@@ -71,12 +74,17 @@ function CreateAccount() {
       ? () =>
           hybrid
             ? publicClient(network).readContract({ address: factory!, abi: hybridFactoryAbi, functionName: "predict", args: [ml!.publicKey, slh!.publicKey as Hex, g, delay, limitWei!, salt] })
-            : publicClient(network).readContract({ address: factory!, abi: accountFactoryAbi, functionName: "predict", args: [ml!.publicKey, g, delay, limitWei!, salt] })
+            : type === "zk"
+              ? publicClient(network).readContract({ address: factory!, abi: zkAccountFactoryAbi, functionName: "predict", args: [ml!.publicKey, g, delay, limitWei!, proofsOn, salt] })
+              : publicClient(network).readContract({ address: factory!, abi: accountFactoryAbi, functionName: "predict", args: [ml!.publicKey, g, delay, limitWei!, salt] })
       : null,
-    [ready, network, hybrid, factory, mlId, slhId, g, delay.toString(), limitWei?.toString(), salt],
+    [ready, network, type, proofsOn, factory, mlId, slhId, g, delay.toString(), limitWei?.toString(), salt],
   );
 
-  const createGas = evidence().gas.find((x) => x.id === (hybrid ? "hybrid.create" : "account.create"))?.gas ?? null;
+  // A ZK account stores the same key material as an ML-DSA account; its measured create comes from the e2e run.
+  const zkCreateGas = deployments()[network]?.e2eZk?.transactions.find((t) => t.label.startsWith("create LatchZKAccount"))?.gasUsed ?? null;
+  const createGas =
+    type === "zk" ? (zkCreateGas ?? evidence().gas.find((x) => x.id === "account.create")?.gas ?? null) : (evidence().gas.find((x) => x.id === (hybrid ? "hybrid.create" : "account.create"))?.gas ?? null);
 
   async function create() {
     if (!ready || !pred.addr) return;
@@ -86,9 +94,11 @@ function CreateAccount() {
     try {
       const data = hybrid
         ? encodeFunctionData({ abi: hybridFactoryAbi, functionName: "create", args: [ml!.publicKey, slh!.publicKey, g, delay, limitWei!, salt] })
-        : encodeFunctionData({ abi: accountFactoryAbi, functionName: "create", args: [ml!.publicKey, g, delay, limitWei!, salt] });
+        : type === "zk"
+          ? encodeFunctionData({ abi: zkAccountFactoryAbi, functionName: "create", args: [ml!.publicKey, g, delay, limitWei!, proofsOn, salt] })
+          : encodeFunctionData({ abi: accountFactoryAbi, functionName: "create", args: [ml!.publicKey, g, delay, limitWei!, salt] });
       const { hash, receipt } = await relay(network, { to: factory!, data });
-      actions.track({ address: pred.addr, kind: hybrid ? "hybrid" : "account", network, keyId: ml!.keyId, label: hybrid ? "Hybrid account" : "Account" });
+      actions.track({ address: pred.addr, kind: type, network, keyId: ml!.keyId, label: hybrid ? "Hybrid account" : type === "zk" ? "ZK account" : "Account" });
       setStatus({
         tone: "ok",
         text: (
@@ -124,17 +134,37 @@ function CreateAccount() {
       )}
       <div className="space-y-4">
         <fieldset className="flex flex-wrap gap-2" aria-label="Account type">
-          {[
-            [false, "ML-DSA account", "One post-quantum signature per call"],
-            [true, "Hybrid account", "ML-DSA and SLH-DSA, both required"],
-          ].map(([h, name, note]) => (
-            <label key={String(h)} className={`flex-1 cursor-pointer border p-3 ${hybrid === h ? "border-paper bg-white/5" : "border-line-strong"}`}>
-              <input type="radio" name="kind" className="sr-only" checked={hybrid === h} onChange={() => setHybrid(h as boolean)} />
-              <span className="block font-semibold">{name as string}</span>
-              <span className="text-sm text-paper-dim">{note as string}</span>
+          {(
+            [
+              ["account", "ML-DSA account", "One post-quantum signature per call"],
+              ["hybrid", "Hybrid account", "ML-DSA and SLH-DSA, both required"],
+              ...(zkFactory ? [["zk", "ZK account", "ML-DSA, plus an optional ZK proof path (~8.5x less gas)"]] : []),
+            ] as [AccountKind, string, string][]
+          ).map(([k, name, note]) => (
+            <label key={k} className={`flex-1 cursor-pointer border p-3 ${type === k ? "border-paper bg-white/5" : "border-line-strong"}`}>
+              <input type="radio" name="kind" className="sr-only" checked={type === k} onChange={() => setType(k)} />
+              <span className="block font-semibold">{name}</span>
+              <span className="text-sm text-paper-dim">{note}</span>
             </label>
           ))}
         </fieldset>
+        {type === "zk" && (
+          <div className="space-y-2">
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-1" checked={proofsOn} onChange={(e) => setProofsOn(e.target.checked)} />
+              <span>
+                <span className="font-semibold">Accept ZK proofs from the start.</span>{" "}
+                <span className="text-paper-dim">You can switch them later with a signed call; a guardian can only switch them off.</span>
+              </span>
+            </label>
+            <Note tone="info">
+              Not audited (internal review only). Making a proof takes about 35 minutes today; the signature path always works.{" "}
+              <Link className="underline" href="/docs/latch-zk-account">
+                Read first
+              </Link>
+            </Note>
+          </div>
+        )}
         <KeyPicker scheme="ml-dsa-44" value={mlId} onChange={setMlId} label="ML-DSA-44 key" />
         {hybrid && <KeyPicker scheme="slh-dsa-sha2-128s" value={slhId} onChange={setSlhId} label="SLH-DSA-SHA2-128s key" />}
         <Field label="Daily ETH limit" hint="Native ETH the account may send per UTC day. 0 = no limit. Raising it later waits a day; lowering is immediate.">
@@ -167,7 +197,7 @@ function CreateAccount() {
           </div>
         </div>
         <Button onClick={create} disabled={!ready || !pred.addr || pred.exists || busy}>
-          {busy ? "Creating…" : hybrid ? "Create hybrid account" : "Create account"}
+          {busy ? "Creating…" : hybrid ? "Create hybrid account" : type === "zk" ? "Create ZK account" : "Create account"}
         </Button>
         <div aria-live="polite">{status && <Note tone={status.tone}>{status.text}</Note>}</div>
       </div>
@@ -176,11 +206,11 @@ function CreateAccount() {
 }
 
 function YourAccounts() {
-  const tracked = useStore((s) => s.tracked).filter((t) => t.kind === "account" || t.kind === "hybrid");
+  const tracked = useStore((s) => s.tracked).filter((t) => t.kind === "account" || t.kind === "hybrid" || t.kind === "zk");
   const [states, setStates] = useState<Record<string, AccountState | "error">>({});
   useEffect(() => {
     tracked.forEach((t) =>
-      readAccount(t.network, t.address as Address, t.kind as "account" | "hybrid")
+      readAccount(t.network, t.address as Address, t.kind as AccountKind)
         .then((s) => setStates((x) => ({ ...x, [t.network + t.address]: s })))
         .catch(() => setStates((x) => ({ ...x, [t.network + t.address]: "error" }))),
     );
@@ -201,7 +231,7 @@ function YourAccounts() {
                     <HexText value={t.address} />
                   </Link>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    <Mark tone="pq">{t.kind === "hybrid" ? "hybrid" : "ML-DSA"}</Mark>
+                    <Mark tone="pq">{t.kind === "hybrid" ? "hybrid" : t.kind === "zk" ? "ML-DSA · ZK" : "ML-DSA"}</Mark>
                     <Mark tone="muted">{t.network}</Mark>
                     {!t.keyId && <Mark tone="ecdsa">key not here</Mark>}
                   </div>

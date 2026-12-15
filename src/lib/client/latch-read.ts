@@ -2,15 +2,18 @@
 // Reads of Latch accounts and controllers from the browser (public RPC). No keys involved.
 import { keccak256, parseEventLogs, stringToBytes, type Address, type Hex, type Log } from "viem";
 import { latchControllerV2Abi } from "@/contracts/abis";
-import { accountAbi, controllerAbi, hybridAbi } from "../latch/abi";
+import { accountAbi, controllerAbi, hybridAbi, zkAccountAbi } from "../latch/abi";
 import type { NetworkName } from "../latch/chains";
 import { publicClient } from "./wallet";
 
 export const KIND = {
   account: keccak256(stringToBytes("latch.account.v1")),
   hybrid: keccak256(stringToBytes("latch.hybrid.v1")),
+  zk: keccak256(stringToBytes("latch.zkaccount.v1")),
   controller: keccak256(stringToBytes("latch.controller.v1")),
 } as const;
+
+export type AccountKind = "account" | "hybrid" | "zk";
 
 export type LatchKind = keyof typeof KIND;
 
@@ -24,7 +27,7 @@ export async function readKind(network: NetworkName, address: Address): Promise<
 }
 
 export type AccountState = {
-  kind: "account" | "hybrid";
+  kind: AccountKind;
   balance: bigint;
   nonce: bigint;
   dailyLimit: bigint;
@@ -39,18 +42,27 @@ export type AccountState = {
   keyHash: Hex;
   publicKey: Hex;
   slhPublicKey?: Hex;
+  /** ZK accounts only: whether executeWithProof is accepted, and the proof verifier it uses. */
+  proofsEnabled?: boolean;
+  proofVerifier?: Address;
 };
 
-export async function readAccount(network: NetworkName, address: Address, kind: "account" | "hybrid"): Promise<AccountState> {
+export async function readAccount(network: NetworkName, address: Address, kind: AccountKind): Promise<AccountState> {
   const pc = publicClient(network);
   const abi = kind === "hybrid" ? hybridAbi : accountAbi;
-  const [state, balance, remaining, keyHash, publicKey, slh] = await Promise.all([
+  const [state, balance, remaining, keyHash, publicKey, slh, zk] = await Promise.all([
     pc.readContract({ address, abi, functionName: "accountState" }) as Promise<readonly [bigint, bigint, bigint, bigint, bigint, Address, bigint, Hex, bigint]>,
     pc.getBalance({ address }),
     pc.readContract({ address, abi, functionName: "remainingToday" }) as Promise<bigint>,
     pc.readContract({ address, abi, functionName: "keyHash" }) as Promise<Hex>,
     pc.readContract({ address, abi, functionName: "publicKey" }) as Promise<Hex>,
     kind === "hybrid" ? (pc.readContract({ address, abi: hybridAbi, functionName: "slhPublicKey" }) as Promise<Hex>) : Promise.resolve(undefined),
+    kind === "zk"
+      ? Promise.all([
+          pc.readContract({ address, abi: zkAccountAbi, functionName: "proofsEnabled" }) as Promise<boolean>,
+          pc.readContract({ address, abi: zkAccountAbi, functionName: "proofVerifier" }) as Promise<Address>,
+        ])
+      : Promise.resolve(undefined),
   ]);
   const [nonce, dailyLimit, spentToday, pendingLimit, pendingLimitEta, guardian, recoveryDelay, pendingRecoveryKeyHash, recoveryEta] = state;
   return {
@@ -69,6 +81,7 @@ export async function readAccount(network: NetworkName, address: Address, kind: 
     keyHash,
     publicKey,
     slhPublicKey: slh,
+    ...(zk ? { proofsEnabled: zk[0], proofVerifier: zk[1] } : {}),
   };
 }
 
@@ -130,7 +143,7 @@ export type ActivityRow = { block: bigint; tx: Hex; event: string; args: Record<
 export async function readActivity(network: NetworkName, address: Address, kind: LatchKind, fromBlock?: bigint): Promise<ActivityRow[]> {
   const logs = await scanLogs(network, address, { fromBlock });
   // The v2 controller ABI holds every v1 event plus ColdKeySet and BreakGlassPauseExecuted.
-  const abi = kind === "controller" ? latchControllerV2Abi : kind === "hybrid" ? hybridAbi : accountAbi;
+  const abi = kind === "controller" ? latchControllerV2Abi : kind === "hybrid" ? hybridAbi : kind === "zk" ? zkAccountAbi : accountAbi;
   return parseEventLogs({ abi, logs, strict: false }).map((l) => ({
     block: l.blockNumber!,
     tx: l.transactionHash!,

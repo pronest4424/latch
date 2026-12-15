@@ -9,6 +9,9 @@ import {
   latchControllerV2Abi,
   latchHybridAccountAbi,
   latchHybridFactoryAbi,
+  latchMLDSAProofVerifierAbi,
+  latchZKAccountAbi,
+  latchZKAccountFactoryAbi,
   mldsa44VerifierAbi,
   slhVerifierAbi,
 } from "@/contracts/abis";
@@ -21,6 +24,9 @@ export {
   latchAccountFactoryAbi as accountFactoryAbi,
   latchHybridFactoryAbi as hybridFactoryAbi,
   latchControllerFactoryAbi as controllerFactoryAbi,
+  latchZKAccountAbi as zkAccountAbi,
+  latchZKAccountFactoryAbi as zkAccountFactoryAbi,
+  latchMLDSAProofVerifierAbi as proofVerifierAbi,
   mldsa44VerifierAbi,
   slhVerifierAbi,
 };
@@ -29,6 +35,11 @@ const plain = (calls: readonly Call[]) => calls.map((c) => ({ target: c.target, 
 
 export function encodeAccountExecute(calls: readonly Call[], deadline: bigint, sig: Hex): Hex {
   return encodeFunctionData({ abi: latchAccountAbi, functionName: "execute", args: [plain(calls), deadline, sig] });
+}
+
+/** LatchZKAccount.executeWithProof: the same digest as execute, authorised by a 356-byte SP1 Groth16 proof. */
+export function encodeZkExecuteWithProof(calls: readonly Call[], deadline: bigint, proof: Hex): Hex {
+  return encodeFunctionData({ abi: latchZKAccountAbi, functionName: "executeWithProof", args: [plain(calls), deadline, proof] });
 }
 
 export function encodeHybridExecute(calls: readonly Call[], deadline: bigint, mldsaSig: Hex, slhSig: Hex): Hex {
@@ -54,6 +65,8 @@ export const selfCall = {
   cancelDailyLimit: () => encodeFunctionData({ abi: latchAccountAbi, functionName: "cancelDailyLimit" }),
   setGuardian: (guardian: Address, delay: bigint) => encodeFunctionData({ abi: latchAccountAbi, functionName: "setGuardian", args: [guardian, delay] }),
   cancelRecovery: () => encodeFunctionData({ abi: latchAccountAbi, functionName: "cancelRecovery" }),
+  setProofsEnabled: (on: boolean) => encodeFunctionData({ abi: latchZKAccountAbi, functionName: "setProofsEnabled", args: [on] }),
+  disableProofs: () => encodeFunctionData({ abi: latchZKAccountAbi, functionName: "disableProofs" }),
   rotateKeys: (pk: Hex, slhPk: Hex) => encodeFunctionData({ abi: latchHybridAccountAbi, functionName: "rotateKeys", args: [pk, slhPk] }),
   setDelay: (seconds: bigint) => encodeFunctionData({ abi: latchControllerAbi, functionName: "setDelay", args: [seconds] }),
   rotateControllerKey: (pk: Hex) => encodeFunctionData({ abi: latchControllerAbi, functionName: "rotateKey", args: [pk] }),

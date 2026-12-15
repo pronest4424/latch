@@ -8,13 +8,14 @@ import { accountAbi, encodeAccountExecute, encodeHybridExecute, hybridAbi, selfC
 import { formatDelay } from "@/lib/inspect/inspect";
 import { useStore, actions } from "@/lib/client/store";
 import { publicClient, relay, useWallet } from "@/lib/client/wallet";
-import { download, readAccount, readActivity, readKind, toCsv, type AccountState, type ActivityRow } from "@/lib/client/latch-read";
+import { download, readAccount, readActivity, readKind, toCsv, type AccountKind, type AccountState, type ActivityRow } from "@/lib/client/latch-read";
+import { deployments } from "@/lib/deployments";
 import { Button, Copy, Field, Input, Mark, Note, Panel, Select, Stat, cx } from "@/components/ui";
 import { CallRows, emptyRow, rowToCall, type Row } from "./call-builder";
 import { usePQAction } from "./use-pq-action";
 import { UnlockSign } from "./unlock-sign";
 
-const TABS = ["Pay or call", "Policy", "Recovery", "Sign for apps", "Move out", "Activity"] as const;
+const TABS = ["Pay or call", "Policy", "Recovery", "ZK proofs", "Sign for apps", "Move out", "Activity"] as const;
 type Tab = (typeof TABS)[number];
 
 const eth = (w: bigint) => Number(formatEther(w)).toLocaleString("en-US", { maximumFractionDigits: 6 });
@@ -27,7 +28,7 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
   const network = initialNetwork ?? storeNet;
   const keys = useStore((s) => s.keys);
   const tracked = useStore((s) => s.tracked);
-  const [kind, setKind] = useState<"account" | "hybrid" | null | "none">(null);
+  const [kind, setKind] = useState<AccountKind | null | "none">(null);
   const [state, setState] = useState<AccountState | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<Tab>("Pay or call");
@@ -35,7 +36,7 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
   const reload = useCallback(async () => {
     try {
       const k = await readKind(network, address);
-      if (k !== "account" && k !== "hybrid") {
+      if (k !== "account" && k !== "hybrid" && k !== "zk") {
         setKind("none");
         return;
       }
@@ -73,7 +74,8 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Mark tone="pq">{kind === "hybrid" ? "Hybrid: ML-DSA-44 + SLH-DSA-SHA2-128s" : "ML-DSA-44"}</Mark>
+        <Mark tone="pq">{kind === "hybrid" ? "Hybrid: ML-DSA-44 + SLH-DSA-SHA2-128s" : kind === "zk" ? "ML-DSA-44 · ZK account" : "ML-DSA-44"}</Mark>
+        {kind === "zk" && <Mark tone={state.proofsEnabled ? "ok" : "muted"}>{state.proofsEnabled ? "proofs on" : "proofs off"}</Mark>}
         <Mark tone="muted">{network}</Mark>
         <a className="hex text-sm underline decoration-line-strong underline-offset-4" href={explorer(network, "address", address)} target="_blank" rel="noreferrer">
           {address}
@@ -124,7 +126,7 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
       </div>
 
       <div role="tablist" aria-label="Account actions" className="flex overflow-x-auto border-b border-line [scrollbar-width:none]">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t !== "ZK proofs" || kind === "zk").map((t) => (
           <button
             key={t}
             role="tab"
@@ -140,6 +142,7 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
         {tab === "Pay or call" && <PayOrCall {...ctx} />}
         {tab === "Policy" && <Policy {...ctx} />}
         {tab === "Recovery" && <Recovery {...ctx} />}
+        {tab === "ZK proofs" && kind === "zk" && <ZkProofs {...ctx} />}
         {tab === "Sign for apps" && <Erc1271 {...ctx} />}
         {tab === "Move out" && <MoveOut {...ctx} />}
         {tab === "Activity" && <Activity network={network} address={address} kind={kind} />}
@@ -151,7 +154,7 @@ export function AccountDetail({ address, network: initialNetwork }: { address: A
 type Ctx = {
   network: NetworkName;
   address: Address;
-  kind: "account" | "hybrid";
+  kind: AccountKind;
   state: AccountState;
   keys: { keyId: string; scheme: "ml-dsa-44" | "slh-dsa-sha2-128s"; publicKey: Hex }[] & Parameters<ReturnType<typeof usePQAction>["start"]>[0]["keys"];
   canSign: boolean;
@@ -439,6 +442,95 @@ function Recovery(c: Ctx) {
   );
 }
 
+/** LatchZKAccount: the proof switch. Proving itself happens off the site (see the docs page). */
+function ZkProofs(c: Ctx) {
+  const wallet = useWallet();
+  const ex = useExecute(c);
+  const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const on = !!c.state.proofsEnabled;
+  const isGuardian = !!wallet.account && c.state.guardian !== zeroAddress && wallet.account.toLowerCase() === c.state.guardian.toLowerCase();
+  const vkey = deployments()[c.network]?.zk?.programVKey;
+  const run = deployments()[c.network]?.e2eZk;
+  const self = (data: Hex): Call[] => [{ target: c.address, value: BigInt(0), data }];
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Panel title="Proof path" note={on ? "on" : "off"}>
+        <div className="space-y-3 text-sm">
+          <p className="text-paper-dim">
+            Besides a signature, this account accepts a 356-byte SP1 Groth16 proof that an ML-DSA-44 signature by its key over the same operation verified
+            (<code>executeWithProof</code>). Same digest, same nonce: one signature can be sent either way, never both.
+            {run && (
+              <>
+                {" "}
+                On {c.network}, the same transfer cost {run.comparison.proofPathGas.toLocaleString("en-US")} gas with a proof and{" "}
+                {run.comparison.signaturePathGas.toLocaleString("en-US")} with the signature.
+              </>
+            )}
+          </p>
+          <div>
+            <span className="text-paper-dim">Proof verifier: </span>
+            {c.state.proofVerifier ? (
+              <a className="hex underline decoration-line-strong underline-offset-4" href={explorer(c.network, "address", c.state.proofVerifier)} target="_blank" rel="noreferrer">
+                {c.state.proofVerifier}
+              </a>
+            ) : (
+              "unknown"
+            )}
+          </div>
+          {vkey && (
+            <div>
+              <span className="text-paper-dim">Program vkey: </span>
+              <span className="hex break-all">{vkey}</span>
+            </div>
+          )}
+          <Note tone="info">
+            A proof takes about 35 minutes to make today, so the proof path suits operations that can wait. Proofs add trust in SP1 and its Groth16 setup.
+            The signature path (Pay or call) always works, whatever this switch says.{" "}
+            <Link className="underline" href="/docs/latch-zk-account">
+              How to make a proof
+            </Link>
+          </Note>
+        </div>
+      </Panel>
+      <Panel title="Switch">
+        <div className="space-y-3 text-sm">
+          <p className="text-paper-dim">The owner turns proofs on or off with a signed self-call. The guardian can only turn them off, for example after an SP1 flaw is reported.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={!c.canSign || ex.busy}
+              onClick={() => ex.run(self(selfCall.setProofsEnabled(!on)), on ? "Turn ZK proofs off" : "Turn ZK proofs on")}
+            >
+              {on ? "Sign: turn proofs off" : "Sign: turn proofs on"}
+            </Button>
+            {on && c.state.guardian !== zeroAddress && (
+              <Button
+                variant="line"
+                disabled={!isGuardian}
+                onClick={async () => {
+                  try {
+                    await relay(c.network, { to: c.address, data: selfCall.disableProofs() });
+                    setMsg({ tone: "ok", text: "Proofs are off. Only the owner's key can turn them back on." });
+                    await c.reload();
+                  } catch (e) {
+                    setMsg({ tone: "error", text: (e as Error).message.split("\n")[0] });
+                  }
+                }}
+              >
+                Turn off (guardian wallet)
+              </Button>
+            )}
+          </div>
+          {on && c.state.guardian !== zeroAddress && !isGuardian && (
+            <p className="text-paper-dim">Connect the guardian wallet ({c.state.guardian.slice(0, 8)}…) to use its switch.</p>
+          )}
+          <div aria-live="polite">{msg && <Note tone={msg.tone}>{msg.text}</Note>}</div>
+        </div>
+        {ex.ui}
+      </Panel>
+    </div>
+  );
+}
+
 function Erc1271(c: Ctx) {
   const [hash, setHash] = useState("");
   const [sig, setSig] = useState<Hex | null>(null);
@@ -566,7 +658,7 @@ function MoveOut(c: Ctx) {
   );
 }
 
-function Activity({ network, address, kind }: { network: NetworkName; address: Address; kind: "account" | "hybrid" }) {
+function Activity({ network, address, kind }: { network: NetworkName; address: Address; kind: AccountKind }) {
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {

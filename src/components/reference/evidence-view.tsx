@@ -6,7 +6,7 @@ import { formatEther } from "viem";
 import type { Evidence } from "@/lib/evidence";
 import type { Deployment } from "@/lib/deployments";
 import { CHAINS, explorer, type NetworkName } from "@/lib/latch/chains";
-import { Button, Mark, Note, Panel, cx } from "@/components/ui";
+import { Button, Mark, Note, Panel, Stat, cx } from "@/components/ui";
 
 type CodeCheck = {
   network: NetworkName;
@@ -639,6 +639,68 @@ export function EvidenceView({
                 })}
               </dl>
             )}
+          </Panel>
+        );
+      })}
+
+      {live.map((k) => {
+        const run = manifest[k].e2eZk;
+        if (!run) return null;
+        const c = run.comparison;
+        return (
+          <Panel key={`e2e-zk-${k}`} title={`ZK account end-to-end run on ${CHAINS[k].name}`} note={`Ran ${when(run.ranAt)}`}>
+            <p className="mb-3 max-w-3xl text-sm text-paper-dim">
+              One LatchZKAccount sent the same 0.00005 ETH twice: once authorised by a {run.proof.bytes}-byte SP1 Groth16 proof that its ML-DSA-44 signature
+              verified (<code>executeWithProof</code>), once by the signature checked on-chain (<code>execute</code>). Gas is per whole transaction.
+              {run.proof.proveSeconds != null && ` The proof took ${Math.round(run.proof.proveSeconds / 60)} minutes to make on a 4-core CI runner.`} Not
+              audited: an internal review fixed four findings before deployment.
+            </p>
+            <div className="mb-4 grid gap-6 border-y border-line py-4 sm:grid-cols-3">
+              <Stat value={n(c.proofPathGas)} label="gas with the proof" />
+              <Stat value={n(c.signaturePathGas)} label="gas with the signature" />
+              <Stat value={`${c.ratio}x`} label="less gas with the proof" />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="text-paper-dim">
+                  <tr className="border-b border-line">
+                    <th className="py-2 pr-3 font-medium">Step</th>
+                    <th className="py-2 pr-3 font-medium">Transaction</th>
+                    <th className="py-2 pr-3 text-right font-medium">Calldata</th>
+                    <th className="py-2 pr-3 text-right font-medium">Gas</th>
+                    <th className="py-2 text-right font-medium">Fee</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {run.transactions.map((t) => (
+                    <tr key={t.hash} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-3 font-semibold">{t.label}</td>
+                      <td className="py-2 pr-3">
+                        <TxLink network={k} hash={t.hash} />
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{n(t.calldataBytes)} B</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{n(t.gasUsed)}</td>
+                      <td className="py-2 text-right tabular-nums">{eth(t.feeWei)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
+              <dt className="text-paper-dim">Account</dt>
+              <dd>
+                <AddrLink network={k} address={run.account} />{" "}
+                <a className="whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-paper" href={`/console/accounts/${run.account}?network=${k}`}>
+                  live state in the console
+                </a>
+              </dd>
+              {manifest[k].zk?.programVKey && (
+                <>
+                  <dt className="text-paper-dim">Program vkey</dt>
+                  <dd className="hex break-all">{manifest[k].zk!.programVKey}</dd>
+                </>
+              )}
+            </dl>
           </Panel>
         );
       })}
