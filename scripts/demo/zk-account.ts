@@ -40,7 +40,7 @@ async function main() {
   const account = rec.account as Address;
   const [proofTx, sigTx] = (rec.transactions as { hash: Hex; label: string }[]).slice(-2);
 
-  console.log(`${C.b}LatchZKAccount on ${chain.name} (${chain.id})${C.x}`);
+  console.log(`${C.b}LatchZKAccount on ${chain.name}${network === "mainnet" ? " Mainnet" : ""} (${chain.id})${C.x}`);
   const [keyHash, enabled, verifier, nonce] = await Promise.all([
     pc.readContract({ address: account, abi: accountAbi, functionName: "keyHash" }),
     pc.readContract({ address: account, abi: accountAbi, functionName: "proofsEnabled" }),

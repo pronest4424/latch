@@ -10,10 +10,10 @@ Each release is a tag in the [source repository](https://github.com/pronest4424/
 
 Not audited. The new contracts are deployed on mainnet and testnet; the v1 contracts on both networks are unchanged.
 
-### ZK account (testnet only)
+### ZK account (mainnet)
 
-- `LatchZKAccount`: the same account, with a second way to authorise an operation. Instead of the ML-DSA-44 signature, the relayer can send a 356-byte SP1 Groth16 proof that the signature verified (`executeWithProof`). On testnet, a 0.00005 ETH transfer cost 298,203 gas with a proof against 2,571,918 with the signature (8.6x). The signature path always stays available, so the account never depends on a prover. Proofs can be switched off by the owner, or by the guardian (off only). Deployed on testnet only; not on mainnet, not audited, and not in the console yet.
-- Making a proof takes about 25 to 35 minutes on a 4-core CI machine today, most of it fixed overhead that needs more memory, a GPU or a proving network to come down. The guest now uses SP1's Keccak precompile (44% fewer instructions).
+- `LatchZKAccount`: the same account, with a second way to authorise an operation. Instead of the ML-DSA-44 signature, the relayer can send a 356-byte SP1 Groth16 proof that the signature verified (`executeWithProof`). On mainnet, a 0.00005 ETH transfer cost 301,654 gas with a proof against 2,572,673 with the signature (8.5x). The signature path always stays available, so the account never depends on a prover. Proofs can be switched off by the owner, or by the guardian (off only). Factory `0x438c160C67875547cD40D7dc89db1Fe351d51a22`, Sourcify-verified. Not audited: an [internal review](https://github.com/pronest4424/latch/blob/main/docs/audit/INTERNAL-REVIEW-ZK.md) fixed four findings before deployment. Not in the console yet.
+- Making a proof takes about 35 minutes on a 4-core CI machine today, so the proof path suits operations that can wait. The guest uses SP1's Keccak precompile (44% fewer instructions) and is built reproducibly; its vkey is committed and checked by CI.
 
 ### Console and API
 

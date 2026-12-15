@@ -1,5 +1,26 @@
 # BENCHMARK: zk-mldsa-groth16
 
+## 000. ZK account on Robinhood Chain mainnet (2026-12-15)
+
+After an internal review (`docs/audit/INTERNAL-REVIEW-ZK.md`, not an audit) the fixed contracts were deployed on
+mainnet by the owner's key, with the guest built reproducibly (Docker `sp1:v6.10.0`, `--locked`; vkey
+`0x004153242bc03f8df5344d334e58e45b5c78737d5d670caa2fd27cadc8f7dd0c` in `program/vkey.txt`, matched by two separate CI
+builds). Record: `contracts/deployments/e2e-zk-4663.json`.
+
+| | |
+|---|---|
+| SP1VerifierGroth16 v6.1.0 (runtime byte-identical to testnet `0xa9b1…a0Df`) | `0x359654101a6ac2134CFFbbF110B930438a0DfBe8` |
+| LatchMLDSAProofVerifier | `0x51ff6502B4eE36013808caD93A1855Ed21fE9F08` |
+| LatchZKAccountFactory / implementation | `0x438c160C67875547cD40D7dc89db1Fe351d51a22` / `0x0875E755576c527B59Ae71308e864dec39067D36` |
+| e2e account | `0x11888aa62CFc5ef79324AA96428C1567257542E8` |
+| `executeWithProof`, send 0.00005 ETH, nonce 0 | **301,654 gas**, 708 calldata bytes, tx `0x303931c3…2335` |
+| `execute` (ML-DSA-44 on-chain), same operation, nonce 1 | 2,572,673 gas, 2,756 calldata bytes, tx `0xb46d66dc…b898` |
+| Ratio | **8.5x** |
+| Proving (run 49524081496, 4 vCPU CPU prover) | 2,168 s |
+
+All four contracts are Sourcify `match`. `npx tsx scripts/demo/zk-account.ts --network mainnet` re-reads both
+receipts and re-checks the proof (and a one-bit-flipped copy) by `eth_call`.
+
 ## 00. Keccak precompile, phase timings and the ZK account on testnet (2026-12-15)
 
 **Keccak precompile.** fips204 0.5.1 needs sha3 0.10.9 (with `zeroize`); Succinct's patch exists only for 0.10.8, so
