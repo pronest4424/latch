@@ -1,5 +1,5 @@
 //! ML-DSA-44 verification exactly the way Latch signs, plus the public-value encoding that the
-//! SP1 guest commits and `LatchGroth16Verifier.sol` recomputes.
+//! SP1 guest commits and `LatchMLDSAProofVerifier.sol` (contracts/src/verifiers) recomputes.
 //!
 //! Latch signs with FIPS 204 ML-DSA-44 in the *external / pure* interface:
 //!   - the "message" M is a 32-byte digest (the account/controller operation hash),

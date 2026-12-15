@@ -18,6 +18,10 @@ path = "src/bin/main.rs"
 [features]
 # Run the Groth16 wrap with native gnark (Go toolchain) instead of the sp1-gnark Docker image.
 native-gnark = ["sp1-sdk/native-gnark"]
+# Succinct Prover Network (SP1_PROVER=network, NETWORK_PRIVATE_KEY = a funded requester key; paid in PROVE).
+network = ["sp1-sdk/network"]
+# Local NVIDIA GPU (SP1_PROVER=cuda; Linux x86_64, compute capability >= 8.0, >= 24 GB VRAM per the SP1 docs).
+cuda = ["sp1-sdk/cuda"]
 
 [dependencies]
 sp1-sdk = { version = "6.10.0", features = ["blocking"] }

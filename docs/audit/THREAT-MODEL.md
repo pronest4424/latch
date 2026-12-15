@@ -24,6 +24,7 @@ owners), token approvals made before a migration, or what a user chooses to sign
 | `block.timestamp` is close to real time (sequencer-set on an L2). | Delays (timelock, recovery, limit raise) and the daily window shift by the sequencer's skew. |
 | Users read the ten-word fingerprint of what they sign. | A valid signature over a harmful batch is valid. |
 | Safe v1.3 / v1.4 calls `checkTransaction` before running a transaction, with the nonce already incremented. | The guard's digest would not match and every Safe transaction would fail (safe direction). |
+| **ZK accounts only, while proofs are on:** SP1 is sound (RISC-V constraints, recursion, the BN254 Groth16 wrap circuit), the Groth16 setup of that circuit was not subverted, the pinned `SP1VerifierGroth16` is correct, and the Latch guest program plus its dependencies (fips204 0.5.1, the patched sha3) verify ML-DSA-44 exactly. | A forged proof authorises any operation of every ZK account that has proofs on. Mitigations: proofs are opt-in per account, the guardian can switch them off without the owner's key, the native daily limit still applies, and the signature path stays as the fallback. |
 
 ## 3. Attackers and what they can do
 
@@ -35,6 +36,8 @@ owners), token approvals made before a migration, or what a user chooses to sign
 | Main (hot) key holder of a controller | The controller's ML-DSA key | Queue any call from the controller; it runs after the delay (1 h to 30 days) and within 14 days. | Skip the delay; change the delay or the key without waiting the current delay (those are queued ops too). |
 | Cold key holder (LatchControllerV2) | The break-glass ML-DSA key | Call `pause()` (selector `0x8456cb59`) on a contract with code, with no arguments and no value, once per signature. | Unpause, move funds, upgrade, change owners, queue or execute anything, change the controller (`BreakGlass.invariant`). A malicious cold key can pause a protocol repeatedly: a griefing risk that the main key ends by rotating or clearing the cold key, which waits the full delay. |
 | Safe owner(s) with a LatchSafeGuard installed | Their ECDSA keys | Sign Safe transactions as usual. | Run any Safe transaction without a fresh ML-DSA-44 co-signature bound to that transaction, nonce and executor (`SafeGuard.invariant`). |
+| Prover (Succinct network, a GPU box, CI) of a ZK account | The ML-DSA signature over one digest, which it must see to prove | Refuse or delay a proof; learn the operation before it is sent. | Change the operation or reuse the proof for another one (the proof is bound to key hash and digest, and the digest to nonce, chain and account). Refusing only costs gas: the owner sends the signature with `execute` instead. |
+| Guardian of a ZK account | Its address | Additionally switch proofs off (`disableProofs`). | Switch proofs on, or authorise anything (`test/LatchZKAccount.t.sol`). |
 | Someone who breaks ONE of the two hybrid keys | ML-DSA or SLH-DSA signing power | Nothing on their own. | Run a hybrid operation (`HybridBothVerify.invariant`). |
 | Sequencer / L1 compromise | Control of ordering or the chain | Censor, reorder, possibly rewrite recent history. | Forge a post-quantum signature. Out of Latch's control; the watchtower waits 20 blocks before alerting and documents that it does not survive deep reorganisations. |
 | Future quantum attacker | Shor's algorithm at scale | Derive any secp256k1 key whose public key is on-chain (any address that has sent a transaction). | Derive ML-DSA or SLH-DSA keys (to current knowledge). |
@@ -75,6 +78,10 @@ owners), token approvals made before a migration, or what a user chooses to sign
   asks the account to sign (the account binds chain id and its own address, not the dapp's context).
 - Gas: a post-quantum verification costs millions of gas (2,466,646 for ML-DSA-44 with an expanded key; see
   `src/data/evidence.json`). Calls that verify must not be wrapped in contexts with small gas stipends.
+- **ZK accounts:** a proof takes minutes to make (BENCHMARK.md in `research/zk-mldsa-groth16`), so `executeWithProof`
+  suits operations that can wait; the deadline must leave room for proving. The proof verifier and the SP1 verifier
+  are immutable: a newer SP1 version or a fixed guest means a new `LatchMLDSAProofVerifier`, a new factory and new
+  accounts (funds move with a normal signed `execute`).
 - The relayer, the guardian and the gas-paying wallet are ECDSA. They cannot authorise anything, but the guardian can
   start a recovery and the relayer can censor.
 
@@ -108,6 +115,7 @@ owners), token approvals made before a migration, or what a user chooses to sign
 | Safe guard cannot be skipped | `test/invariants/SafeGuard.invariant.t.sol`, `test/LatchSafeGuard.t.sol`, `test/SafeGuardFork.t.sol` (real Safe v1.4.1) |
 | Daily limit per UTC day; raises wait 1 day | `test/invariants/DailyLimit.invariant.t.sol` |
 | Hybrid needs both signatures | `test/invariants/HybridBothVerify.invariant.t.sol`, `test/LatchHybridAccount.t.sol` |
+| ZK account: proof bound to key, digest, account and nonce; switch rules; signature fallback | `test/LatchZKAccount.t.sol` (mock SP1), `test/ZKProofFork.t.sol` (real SP1VerifierGroth16 v6.1.0 and real proofs on a testnet fork) |
 | Verifiers match the standards | `test/MLDSA44Verifier.t.sol`, `test/SLHDSASha2128sVerifier.t.sol`, `test/ACVP.t.sol`, `test/E2E*.t.sol` |
 
 The invariant tests use a mock verifier (a signature is a hash of the key, the digest and the context), so they test

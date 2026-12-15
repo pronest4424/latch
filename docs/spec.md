@@ -133,6 +133,35 @@ signatures = ownerSignatures || abi.encode(mldsaSig)  // 0x20 || 2420 || sig || 
 
 Each digest is accepted once. Removing the guard is itself a guarded Safe transaction.
 
+### ZK account (`LatchZKAccount`)
+
+`LatchAccount` with a second way to authorise the same operation. Both paths sign the **same digest** as
+`LatchAccount` (tag `latch.account.v1`, same nonce, same deadline rule), so they share one nonce:
+
+- `execute(calls, deadline, sig)`: the ML-DSA-44 signature is checked on-chain (`verifyExpanded`), exactly as in
+  `LatchAccount`. Always available, whatever the proof switch says.
+- `executeWithProof(calls, deadline, proof)`: `proof` is an SP1 Groth16 proof that the Latch guest program
+  (`research/zk-mldsa-groth16/program`) ran FIPS 204 ML-DSA-44 verify with ctx `"latch/v1"` and got true. The account
+  passes `(keyHash, digest, proof)` to its immutable `LatchMLDSAProofVerifier`, which calls an immutable
+  `SP1VerifierGroth16` with
+
+  ```
+  programVKey  = PROGRAM_VKEY                                   // binds the guest program, hence ctx "latch/v1"
+  publicValues = abi.encode(keccak256(pk), digest, true)        // 96 bytes; the guest commits exactly this
+  ```
+
+  `proof` must be exactly 356 bytes (selector, exitCode, vkRoot, nonce, 8 proof words). The SP1 call gets at most
+  500,000 gas; any failure returns false and the account reverts `InvalidSignature`. The proof verifier only accepts
+  an SP1 verifier whose `VERIFIER_HASH()` is the v6.1.0 one and that rejects a bogus proof (checked at deployment).
+  Reverts `ProofsDisabled` while proofs are off.
+- `isValidSignature(hash, sig)` (ERC-1271, digest `erc1271Digest(hash)`): a `sig` of exactly 2,420 bytes is an
+  ML-DSA-44 signature; anything else is treated as a proof, and only while proofs are on. Several byte strings can be
+  valid for one hash (the signature, and re-randomised proofs of it), so a consumer must not deduplicate by `sig` bytes.
+- `setProofsEnabled(bool)`: signed self-call only. `disableProofs()`: self-call **or the guardian**; the guardian can
+  never turn proofs back on. The initial value is a factory argument.
+- `latchKind()` = `keccak256("latch.zkaccount.v1")`. Key rotation and guardian recovery work as in `LatchAccount`; a
+  new key invalidates proofs made for the old one because the proof commits to `keccak256(pk)`.
+
 ### Human check: 10-word fingerprint
 
 `fingerprint(digest)` = the first 110 bits of the 32-byte digest, split into ten 11-bit numbers, each an index
@@ -148,6 +177,7 @@ which makes every later signature check about 3.8x cheaper (`verifyExpanded`).
 - `LatchAccountFactory.create(bytes pk, address guardian, uint64 recoveryDelay, uint256 dailyLimit, bytes32 salt)`
 - `LatchHybridFactory.create(bytes mldsaPk, bytes32 slhPk, address guardian, uint64 recoveryDelay, uint256 dailyLimit, bytes32 salt)`
 - `LatchControllerFactory.create(bytes pk, uint64 delay, bytes32 salt)`
+- `LatchZKAccountFactory.create(bytes pk, address guardian, uint64 recoveryDelay, uint256 dailyLimit, bool proofsEnabled, bytes32 salt)`
 - Each has `predict(...)` with the same arguments, `isDeployed(address)`, `implementation()` and `deploymentSalt(...)`.
 - The CREATE2 salt is `keccak256(abi.encode(keccak256(pk), <every setup argument>, salt))`, so an address is bound to
   its key and settings: anyone may front-run a create, but only by deploying the identical account. `create` is

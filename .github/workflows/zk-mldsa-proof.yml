@@ -7,11 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "execute = cycle counts only; core = + core proof; groth16 = + Groth16 wrap and Foundry fixture"
+        description: "execute = cycle counts only; core = + core proof; compressed = + recursion; groth16 = + Groth16 wrap and fixture"
         required: true
         default: execute
         type: choice
-        options: [execute, core, groth16]
+        options: [execute, core, compressed, groth16]
+      input:
+        description: "Optional: JSON {pk, digest, sig} under research/zk-mldsa-groth16/inputs/ to prove instead of fixture case 0 (e.g. inputs/zk-account-46630.json)"
+        required: false
+        default: ""
+        type: string
+      prover:
+        description: "cpu = this runner; network = Succinct Prover Network (needs the repo secret SP1_NETWORK_PRIVATE_KEY, paid in PROVE)"
+        required: true
+        default: cpu
+        type: choice
+        options: [cpu, network]
 
 permissions:
   contents: read
@@ -24,6 +35,14 @@ jobs:
       run:
         shell: bash
         working-directory: research/zk-mldsa-groth16/script
+    env:
+      SP1_PROVER: ${{ inputs.prover }}
+      NETWORK_PRIVATE_KEY: ${{ inputs.prover == 'network' && secrets.SP1_NETWORK_PRIVATE_KEY || '' }}
+      FEATURES: ${{ inputs.prover == 'network' && '--features network' || '' }}
+      INPUT_ARG: ${{ inputs.input != '' && format('--input ../{0}', inputs.input) || '' }}
+      OUT_ARG: ${{ inputs.input != '' && format('--out ../proofs/{0}', inputs.input) || '' }}
+      # Phase timings (core shards, recursion, shrink, wrap) in the log.
+      RUST_LOG: info
     steps:
       - uses: actions/checkout@v4
 
@@ -49,35 +68,65 @@ jobs:
         with:
           workspaces: research/zk-mldsa-groth16/script -> target
 
+      # The Groth16 circuit artifacts (v6.1.0) are downloaded on first use (~2.3 min); keep them between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.sp1/circuits
+          key: sp1-circuits-v6.1.0
+
       - name: "Install the SP1 toolchain (official installer)"
         working-directory: /
         run: |
           curl -L https://sp1up.succinct.xyz | bash
           echo "$HOME/.sp1/bin" >> "$GITHUB_PATH"
-          "$HOME/.sp1/bin/sp1up"
+          "$HOME/.sp1/bin/sp1up" --version v6.10.0
           "$HOME/.sp1/bin/cargo-prove" prove --version
 
       - name: "Build the host script and the guest"
         run: |
-          cargo build --release 2>&1 | tail -40
+          set -o pipefail
+          # The guest itself is built inside the pinned ghcr.io/succinctlabs/sp1:v6.10.0 image (see script/build.rs).
+          cargo build --release --locked $FEATURES 2>&1 | tail -40
+          # The guest must use the vendored sha3 (keccak precompile), never a registry copy.
+          python3 - <<'PY'
+          import re
+          lock = open("../program/Cargo.lock").read()
+          pkgs = [p for p in lock.split("[[package]]") if 'name = "sha3"' in p]
+          assert len(pkgs) == 1, f"expected one sha3 package, got {len(pkgs)}"
+          assert 'version = "0.10.9"' in pkgs[0] and "source =" not in pkgs[0], pkgs[0]
+          print("sha3: vendored 0.10.9 (path dependency)")
+          PY
 
       - name: "Execute (no proof): cycle counts for every Latch-shaped fixture and a tampered signature"
         run: |
-          cargo run --release -- execute 2>&1 | tee ../execute.log
+          SP1_PROVER=cpu RUST_LOG=warn cargo run --release --locked $FEATURES -- $INPUT_ARG execute 2>&1 | tee ../execute.log
 
       - name: "Program verification key"
         run: |
-          cargo run --release -- vkey 2>&1 | tee ../vkey.log
+          set -o pipefail
+          SP1_PROVER=cpu RUST_LOG=warn cargo run --release --locked $FEATURES -- vkey 2>&1 | tee ../vkey.log
+          got=$(grep -oE '0x[0-9a-f]{64}' ../vkey.log | tail -1)
+          want=$(tr -d '[:space:]' < ../program/vkey.txt 2>/dev/null || true)
+          echo "vkey built:     $got"
+          echo "vkey committed: ${want:-<none>}"
+          if [ -n "$want" ] && [ "$got" != "$want" ]; then
+            echo "::error::program vkey $got differs from program/vkey.txt ($want)"; exit 1
+          fi
 
       - name: "Core proof"
         if: inputs.stage == 'core'
         run: |
-          /usr/bin/time -v cargo run --release -- prove --system core 2>&1 | tee ../prove-core.log
+          /usr/bin/time -v cargo run --release --locked $FEATURES -- $INPUT_ARG prove --system core 2>&1 | tee ../prove-core.log
+
+      - name: "Compressed proof (core + recursion)"
+        if: inputs.stage == 'compressed'
+        run: |
+          /usr/bin/time -v cargo run --release --locked $FEATURES -- $INPUT_ARG prove --system compressed 2>&1 | tee ../prove-compressed.log
 
       - name: "Groth16 proof (core, compress, shrink, wrap) and Foundry fixture"
         if: inputs.stage == 'groth16'
         run: |
-          /usr/bin/time -v cargo run --release -- prove --system groth16 2>&1 | tee ../prove-groth16.log
+          /usr/bin/time -v cargo run --release --locked $FEATURES -- $INPUT_ARG prove --system groth16 $OUT_ARG 2>&1 | tee ../prove-groth16.log
 
       - name: "Upload logs and fixture"
         if: always()
@@ -87,4 +136,5 @@ jobs:
           path: |
             research/zk-mldsa-groth16/*.log
             research/zk-mldsa-groth16/contracts/test/fixtures/latch-mldsa44-groth16-fixture.json
+            research/zk-mldsa-groth16/proofs/
           if-no-files-found: warn
