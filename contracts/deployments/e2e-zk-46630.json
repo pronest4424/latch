@@ -1,0 +1,56 @@
+{
+  "chainId": 46630,
+  "ranAt": "2026-12-15T09:38:04.000Z",
+  "relayer": "0xB41635EA928C1E1CEcA4541a6452C716c02DE5fa",
+  "account": "0x0951C7ff6d418fC200a19adfaAEB1155BFd5013d",
+  "proof": {
+    "bytes": 356,
+    "proveSeconds": 1939.542555614,
+    "prover": "cpu"
+  },
+  "transactions": [
+    {
+      "label": "create LatchZKAccount (proofs on, guardian = relayer)",
+      "hash": "0xc0acc84b4a2e80c635aeb36a51a51895e00c0e2dfa3afcb5b9ccf48000e590a7",
+      "block": 165440046,
+      "gasUsed": 10963952,
+      "calldataBytes": 1540,
+      "feeWei": "109639530963952"
+    },
+    {
+      "label": "fund the account",
+      "hash": "0xdb69882a6127ee325206c4d9ce4fc44dc723bf9dc007c2ae2e52f3e071be8860",
+      "block": 165440058,
+      "gasUsed": 25148,
+      "calldataBytes": 0,
+      "feeWei": "251480025148"
+    },
+    {
+      "label": "executeWithProof: SP1 Groth16 proof (nonce 0)",
+      "hash": "0xe3e957f4940256c517837ec990476f05b25246ec6021176a89e5dc8704bceeef",
+      "block": 165449305,
+      "gasUsed": 298203,
+      "calldataBytes": 708,
+      "feeWei": "2982030298203"
+    },
+    {
+      "label": "execute: ML-DSA-44 signature checked on-chain (nonce 1)",
+      "hash": "0xa7c0aed07f732cd735dbaf878c28e685d2310ebfd6f7699d36ae40a2fdee548b",
+      "block": 165449322,
+      "gasUsed": 2571918,
+      "calldataBytes": 2756,
+      "feeWei": "25719182571918"
+    }
+  ],
+  "comparison": {
+    "proofPathGas": 298203,
+    "signaturePathGas": 2571918,
+    "ratio": 8.6
+  },
+  "checks": [
+    {
+      "label": "account nonce after both ops",
+      "result": "2"
+    }
+  ]
+}

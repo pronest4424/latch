@@ -103,6 +103,28 @@ node research/zk-mldsa-groth16/onchain-gas.mjs 0x8b8B0492d2bbf532ffB1E44D972EeAB
 Last run (2026-12-14): 277,176 transaction gas on Robinhood Chain testnet for the ZK path, against 2,753,095 for the
 Solidity `verifyExpanded` on the same signature.
 
+## ZK account (`LatchZKAccount`, testnet)
+
+The guest program uses SP1's Keccak precompile through a patched sha3 (`research/zk-mldsa-groth16/vendor`), so its
+vkey differs from the research run above. Prove any (pk, digest, sig) with the workflow's `input`:
+
+```bash
+gh workflow run zk-mldsa-proof.yml --ref <branch> -f stage=execute -f prover=cpu        # instructions + vkey
+SP1_VERIFIER=0x.. ZK_PROGRAM_VKEY=0x.. forge script script/DeployZK.s.sol --rpc-url <rpc> --broadcast ...   # (in contracts/)
+npx tsx scripts/e2e-zk.ts keys                                                          # throwaway key in .keys/
+forge script script/E2EZK.s.sol --sig "setup()" --rpc-url <rpc> --keystore <ks> --password-file <pw> --sender <addr> --broadcast
+npx tsx scripts/e2e-zk.ts sign                                                          # writes research/zk-mldsa-groth16/inputs/zk-account-<id>.json
+gh workflow run zk-mldsa-proof.yml --ref <branch> -f stage=groth16 -f prover=cpu -f input=inputs/zk-account-46630.json
+gh run download <run id>                                                                 # proofs/inputs/zk-account-46630.json
+npx tsx scripts/e2e-zk.ts proof <downloaded proof json>                                 # eth_call check, then into the ops file
+forge script script/E2EZK.s.sol --sig "act()" ... --broadcast                           # executeWithProof, then execute
+npx tsx scripts/e2e-zk.ts record                                                        # contracts/deployments/e2e-zk-<id>.json
+LATCH_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com forge test --mc ZKProofFork -vv  # real proofs, fork
+```
+
+`-f prover=network` proves on the Succinct Prover Network instead (repo secret `SP1_NETWORK_PRIVATE_KEY`, a requester
+key funded with PROVE on Ethereum mainnet).
+
 ## Deploy, verify, sync
 
 ```bash

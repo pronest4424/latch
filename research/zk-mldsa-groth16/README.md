@@ -1,6 +1,8 @@
 # zk-mldsa-groth16: ML-DSA-44 checked in SP1, settled on-chain with Groth16
 
-**Research only. Not audited and not deployed. Nothing in `contracts/src/` uses it.**
+**Research track. Not audited.** Since 2026-12-15 the guest program here backs `LatchZKAccount` in `contracts/src/`
+(testnet only; see the audit-scope addendum in `docs/audit/AUDIT-SCOPE.md`). The research wrapper
+`contracts/src/LatchGroth16Verifier.sol` in this folder is not used by it. Latest numbers: section 00 of BENCHMARK.md.
 
 The question this track answers: can an ML-DSA-44 signature be verified off-chain inside a zkVM (SP1) and
 settled on-chain by checking one Groth16 proof, at a cost of about 250k to 300k gas (a target, not a claim)?

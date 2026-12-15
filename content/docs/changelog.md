@@ -10,6 +10,11 @@ Each release is a tag in the [source repository](https://github.com/pronest4424/
 
 Not audited. The new contracts are deployed on mainnet and testnet; the v1 contracts on both networks are unchanged.
 
+### ZK account (testnet only)
+
+- `LatchZKAccount`: the same account, with a second way to authorise an operation. Instead of the ML-DSA-44 signature, the relayer can send a 356-byte SP1 Groth16 proof that the signature verified (`executeWithProof`). On testnet, a 0.00005 ETH transfer cost 298,203 gas with a proof against 2,571,918 with the signature (8.6x). The signature path always stays available, so the account never depends on a prover. Proofs can be switched off by the owner, or by the guardian (off only). Deployed on testnet only; not on mainnet, not audited, and not in the console yet.
+- Making a proof takes about 25 to 35 minutes on a 4-core CI machine today, most of it fixed overhead that needs more memory, a GPU or a proving network to come down. The guest now uses SP1's Keccak precompile (44% fewer instructions).
+
 ### Console and API
 
 - [Watchtower](/docs/watchtower) at `/console/watchtower`: sign in with your wallet and get a signed webhook or Telegram alert when a Latch account, controller (v1 or v2) or Safe guard you watch emits an event. Webhooks must be public `https` hosts; each alert is signed over its timestamp and body with a secret shown once. Free, up to 10 subscriptions per wallet.

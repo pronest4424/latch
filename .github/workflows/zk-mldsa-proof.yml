@@ -68,6 +68,12 @@ jobs:
         with:
           workspaces: research/zk-mldsa-groth16/script -> target
 
+      # The Groth16 circuit artifacts (v6.1.0) are downloaded on first use (~2.3 min); keep them between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.sp1/circuits
+          key: sp1-circuits-v6.1.0
+
       - name: "Install the SP1 toolchain (official installer)"
         working-directory: /
         run: |

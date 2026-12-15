@@ -50,4 +50,11 @@ contract ZKProofForkTest is Test {
         _fork();
         _check("test/fixtures/zk-mldsa44-proof-vk007897.json");
     }
+
+    /// @dev The proof the testnet e2e used: SP1 keccak precompile build (vkey 0x004f0e4c...), digest of nonce 0 of the
+    ///      LatchZKAccount 0x0951C7ff6d418fC200a19adfaAEB1155BFd5013d (contracts/deployments/e2e-zk-46630.json).
+    function test_realProof_vk004f0e_accountDigest() public {
+        _fork();
+        _check("test/fixtures/zk-mldsa44-proof-vk004f0e.json");
+    }
 }

@@ -1,5 +1,51 @@
 # BENCHMARK: zk-mldsa-groth16
 
+## 00. Keccak precompile, phase timings and the ZK account on testnet (2026-12-15)
+
+**Keccak precompile.** fips204 0.5.1 needs sha3 0.10.9 (with `zeroize`); Succinct's patch exists only for 0.10.8, so
+the same three edits were applied to sha3 0.10.9 (`vendor/sha3-0.10.9-sp1.diff`). Every Keccak-f[1600] in SHAKE128,
+SHAKE256 and Keccak-256 then runs as SP1's `keccak_permute` syscall. The execute stage checks guest output against the
+native library for every fixture, a tampered signature and the account input; all match.
+
+| | before (run 49345956436) | with the patch (runs 49500307161, 49502430469) |
+|---|---:|---:|
+| RISC-V instructions, fixture case 0 | 1,712,313 | **951,328 (-44.4%)** |
+| Syscalls | 0 | 129 (`keccak_permute`) |
+| Program vkey | `0x007897da…5835` | `0x004f0e4ce92ca6df4d7b31f66369f69a819cf859789575367748e27cda58cd68` |
+| Groth16 proving, wall | 1,413.8 s on Intel Xeon Platinum 8573C (4 vCPU) | **1,939.5 s** on AMD EPYC 9V74 (4 vCPU) |
+
+**The proving time did not go down.** The two runs landed on different CPUs, so the wall times cannot be compared
+directly, but the phase log of the second run (`RUST_LOG=info`) shows why fewer instructions do not help much on this
+machine:
+
+| Phase (run 49502430469) | Time | Depends on the program? |
+|---|---:|---|
+| core + compress + shrink | ~7.5 min | yes (shards scale with instructions) |
+| wrap (STARK into the BN254-friendly field) | ~17.5 min (`time.busy` 223 s, `time.idle` 606 s; memory at 99%) | no |
+| download of the Groth16 circuit artifacts | ~2.3 min | no (now cached by the workflow) |
+| Groth16 prove in the `sp1-gnark` container | ~5.0 min | no |
+
+The fixed stages are bound by the runner's 16 GB of RAM (swap in use; SP1 logs "Memory usage is high … we recommend
+using the prover network"). Getting to seconds or a few minutes needs hardware, not program changes: a machine with
+enough RAM to avoid swap, a CUDA GPU (`--features cuda`, SP1_PROVER=cuda), or the Succinct Prover Network
+(`-f prover=network`, needs a requester key funded with PROVE). None of those was available for this run, so none is
+measured here.
+
+**ZK account end to end on Robinhood Chain testnet** (`contracts/deployments/e2e-zk-46630.json`):
+
+| | |
+|---|---|
+| LatchMLDSAProofVerifier (SP1VerifierGroth16 v6.1.0 + vkey `0x004f0e4c…`) | `0x7596DbCae596e6FE41714267977d9b6780d69FBD` (Sourcify match) |
+| LatchZKAccountFactory / implementation | `0x322DB9c8661b1ac3e5f76cF6fce3Df8398A45e7C` / `0x3BAf70f9ebfe7dA0379a51196AF09f3C1Bd7140d` (match) |
+| Account | `0x0951C7ff6d418fC200a19adfaAEB1155BFd5013d` |
+| `executeWithProof`, send 0.00005 ETH, nonce 0 | **298,203 gas**, 708 calldata bytes, tx `0xe3e957f4…eeef` |
+| `execute` (ML-DSA-44 signature on-chain), same operation, nonce 1 | 2,571,918 gas, 2,756 calldata bytes, tx `0xa7c0aed0…548b` |
+| Ratio | **8.6x** |
+| `verifyProof` inside `LatchMLDSAProofVerifier`, real proof, cold (fork test) | 227,692 gas |
+
+The proof was made for the account's own `executeDigest` (nonce 0) with `-f input=inputs/zk-account-46630.json`, and
+checked with an `eth_call` against the deployed verifier before it was sent.
+
 ## 0. Result with a real ML-DSA-44 proof (2026-12-14)
 
 A real Latch ML-DSA-44 signature (`contracts/test/fixtures/mldsa44.json` case 0, context `latch/v1`) was verified
