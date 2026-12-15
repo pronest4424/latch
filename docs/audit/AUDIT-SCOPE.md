@@ -73,11 +73,15 @@ before handing over.
 
 | File | Lines | SLOC | Notes |
 |---|---:|---:|---|
-| `src/LatchZKAccount.sol` | 120 | 74 | `LatchAccount` + `executeWithProof`, proof switch (owner on/off, guardian off only), ERC-1271 length dispatch. |
+| `src/LatchZKAccount.sol` | 122 | 74 | `LatchAccount` + `executeWithProof`, proof switch (owner on/off, guardian off only), ERC-1271 length dispatch. |
 | `src/LatchZKAccountFactory.sol` | 84 | 66 | CREATE2 + ERC-1167; salt also binds `proofsEnabled`. |
-| `src/verifiers/LatchMLDSAProofVerifier.sol` | 60 | 25 | Rebuilds the 96-byte public values, calls a pinned SP1VerifierGroth16 with a 500k gas cap, never reverts. |
-| `src/interfaces/IProofVerifiers.sol` | 15 | 7 | `ISP1Verifier` (one function) and `IMLDSAProofVerifier`. |
-| **Solidity total** | **279** | **172** | |
+| `src/verifiers/LatchMLDSAProofVerifier.sol` | 84 | 37 | Exact 356-byte proofs; rebuilds the 96-byte public values; calls an SP1VerifierGroth16 pinned by `VERIFIER_HASH` (v6.1.0) with a 500k gas cap; never reverts. |
+| `src/interfaces/IProofVerifiers.sol` | 21 | 10 | `ISP1Verifier`, `ISP1VerifierWithHash` and `IMLDSAProofVerifier`. |
+| **Solidity total** | **311** | **187** | |
+
+An internal review of this addendum (not an audit) and the changes it led to are in `docs/audit/INTERNAL-REVIEW-ZK.md`.
+The guest is built reproducibly (Docker image `ghcr.io/succinctlabs/sp1:v6.10.0`, `--locked`); its vkey is committed in
+`research/zk-mldsa-groth16/program/vkey.txt` and checked by CI.
 
 The proof is only as good as the program it proves. The verification key pins this Rust code, so it is part of the
 ZK review even though it does not run on-chain:

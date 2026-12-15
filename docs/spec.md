@@ -150,10 +150,13 @@ Each digest is accepted once. Removing the guard is itself a guarded Safe transa
   publicValues = abi.encode(keccak256(pk), digest, true)        // 96 bytes; the guest commits exactly this
   ```
 
-  The SP1 call gets at most 500,000 gas; any failure returns false and the account reverts `InvalidSignature`.
+  `proof` must be exactly 356 bytes (selector, exitCode, vkRoot, nonce, 8 proof words). The SP1 call gets at most
+  500,000 gas; any failure returns false and the account reverts `InvalidSignature`. The proof verifier only accepts
+  an SP1 verifier whose `VERIFIER_HASH()` is the v6.1.0 one and that rejects a bogus proof (checked at deployment).
   Reverts `ProofsDisabled` while proofs are off.
 - `isValidSignature(hash, sig)` (ERC-1271, digest `erc1271Digest(hash)`): a `sig` of exactly 2,420 bytes is an
-  ML-DSA-44 signature; anything else is treated as a proof, and only while proofs are on.
+  ML-DSA-44 signature; anything else is treated as a proof, and only while proofs are on. Several byte strings can be
+  valid for one hash (the signature, and re-randomised proofs of it), so a consumer must not deduplicate by `sig` bytes.
 - `setProofsEnabled(bool)`: signed self-call only. `disableProofs()`: self-call **or the guardian**; the guardian can
   never turn proofs back on. The initial value is a factory argument.
 - `latchKind()` = `keccak256("latch.zkaccount.v1")`. Key rotation and guardian recovery work as in `LatchAccount`; a
