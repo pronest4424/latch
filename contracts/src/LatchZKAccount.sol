@@ -75,7 +75,9 @@ contract LatchZKAccount is LatchAccountBase {
     }
 
     /// @notice ERC-1271 over erc1271Digest(hash). A `sig` of exactly 2,420 bytes is checked as an ML-DSA-44
-    ///         signature; anything else as a proof, and only while proofs are enabled.
+    ///         signature; anything else as a proof, and only while proofs are enabled. Several different `sig` byte
+    ///         strings can be valid for one hash (a signature and proofs of it), so consumers must not deduplicate by
+    ///         `keccak256(sig)`. A caller that forwards too little gas gets 0xffffffff for a valid proof.
     function isValidSignature(bytes32 hash, bytes calldata sig) external view returns (bytes4) {
         bytes32 digest = erc1271Digest(hash);
         bool ok;

@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 import {LatchTestBase} from "./utils/LatchTestBase.sol";
 import {MockTarget} from "./utils/Mocks.sol";
 import {IMLDSA44Verifier} from "../src/interfaces/IVerifiers.sol";
-import {ISP1Verifier, IMLDSAProofVerifier} from "../src/interfaces/IProofVerifiers.sol";
+import {ISP1Verifier, ISP1VerifierWithHash, IMLDSAProofVerifier} from "../src/interfaces/IProofVerifiers.sol";
 import {LatchAccountBase} from "../src/LatchAccountBase.sol";
 import {LatchZKAccount} from "../src/LatchZKAccount.sol";
 import {LatchZKAccountFactory} from "../src/LatchZKAccountFactory.sol";
@@ -40,29 +40,69 @@ contract MockMLDSAVerifier2420 {
     }
 }
 
-/// @dev SP1 stand-in: a "proof" is keccak256(abi.encode(vkey, publicValues)), prefixed like a real SP1 proof
-///      would be by its 4-byte verifier selector. Reverts otherwise, as SP1VerifierGroth16 does.
-contract MockSP1Verifier is ISP1Verifier {
+bytes32 constant V610_HASH = 0x4388a21c687fdd5f218d7e3d13190cac4c5355818d3605fd5fb811df468ee696;
+
+/// @dev SP1 stand-in with the real v6.1.0 VERIFIER_HASH and the real 356-byte proof layout: a "proof" is the 4-byte
+///      selector, keccak256(abi.encode(vkey, publicValues)), then 320 zero bytes. Like SP1VerifierGroth16 it ignores
+///      trailing bytes (abi.decode does), so the length check under test is the wrapper's own. Reverts otherwise.
+contract MockSP1Verifier is ISP1VerifierWithHash {
     error InvalidProof();
 
+    function VERIFIER_HASH() external pure returns (bytes32) {
+        return V610_HASH;
+    }
+
     function verifyProof(bytes32 programVKey, bytes calldata publicValues, bytes calldata proofBytes) external pure {
-        if (proofBytes.length != 36 || bytes32(proofBytes[4:36]) != keccak256(abi.encode(programVKey, publicValues))) {
+        if (proofBytes.length < 36 || bytes32(proofBytes[4:36]) != keccak256(abi.encode(programVKey, publicValues))) {
             revert InvalidProof();
         }
     }
 
     function prove(bytes32 programVKey, bytes32 keyHash, bytes32 digest) external pure returns (bytes memory) {
-        return abi.encodePacked(bytes4(0x11b6a09d), keccak256(abi.encode(programVKey, abi.encode(keyHash, digest, true))));
+        return encode(programVKey, abi.encode(keyHash, digest, true));
+    }
+
+    function encode(bytes32 programVKey, bytes memory pv) public pure returns (bytes memory) {
+        return abi.encodePacked(bytes4(V610_HASH), keccak256(abi.encode(programVKey, pv)), new bytes(320));
     }
 }
 
 /// @dev Burns everything it is given, like a BN254 precompile fed an off-curve point.
-contract GasBurnerSP1Verifier is ISP1Verifier {
+contract GasBurnerSP1Verifier is ISP1VerifierWithHash {
+    function VERIFIER_HASH() external pure returns (bytes32) {
+        return V610_HASH;
+    }
+
     function verifyProof(bytes32, bytes calldata, bytes calldata) external pure {
         assembly {
             invalid()
         }
     }
+}
+
+/// @dev Never reverts: if it were configured, every proof would pass.
+contract AcceptAllSP1Verifier is ISP1VerifierWithHash {
+    function VERIFIER_HASH() external pure returns (bytes32) {
+        return V610_HASH;
+    }
+
+    function verifyProof(bytes32, bytes calldata, bytes calldata) external pure {}
+}
+
+/// @dev Another SP1 version (or an unrelated contract with the function).
+contract OtherVersionSP1Verifier is ISP1VerifierWithHash {
+    function VERIFIER_HASH() external pure returns (bytes32) {
+        return keccak256("some other version");
+    }
+
+    function verifyProof(bytes32, bytes calldata, bytes calldata) external pure {
+        revert();
+    }
+}
+
+/// @dev Has code but no VERIFIER_HASH (e.g. a gateway or an EOA-like stub).
+contract NoHashContract {
+    fallback() external {}
 }
 
 contract LatchMLDSAProofVerifierTest is LatchTestBase {
@@ -80,6 +120,15 @@ contract LatchMLDSAProofVerifierTest is LatchTestBase {
         new LatchMLDSAProofVerifier(ISP1Verifier(makeAddr("nothing")), VKEY);
         vm.expectRevert(LatchMLDSAProofVerifier.ZeroProgramVKey.selector);
         new LatchMLDSAProofVerifier(sp1, bytes32(0));
+        ISP1Verifier other = new OtherVersionSP1Verifier();
+        ISP1Verifier acceptAll = new AcceptAllSP1Verifier();
+        ISP1Verifier noHash = ISP1Verifier(address(new NoHashContract()));
+        vm.expectRevert(LatchMLDSAProofVerifier.WrongVerifierVersion.selector);
+        new LatchMLDSAProofVerifier(other, VKEY);
+        vm.expectRevert(LatchMLDSAProofVerifier.VerifierAcceptsBogusProof.selector);
+        new LatchMLDSAProofVerifier(acceptAll, VKEY);
+        vm.expectRevert();
+        new LatchMLDSAProofVerifier(noHash, VKEY);
         assertEq(address(pv.SP1_VERIFIER()), address(sp1));
         assertEq(pv.PROGRAM_VKEY(), VKEY);
     }
@@ -105,9 +154,25 @@ contract LatchMLDSAProofVerifierTest is LatchTestBase {
     function test_proofOfFailedVerificationRejected() public view {
         bytes32 kh = keccak256("key");
         bytes32 d = keccak256("digest");
-        bytes memory falseProof =
-            abi.encodePacked(bytes4(0x11b6a09d), keccak256(abi.encode(VKEY, abi.encode(kh, d, false))));
+        bytes memory falseProof = sp1.encode(VKEY, abi.encode(kh, d, false));
+        assertEq(falseProof.length, 356);
         assertFalse(pv.verifyProof(kh, d, falseProof));
+    }
+
+    /// @dev Internal review L-1: SP1VerifierGroth16 accepts trailing bytes; the wrapper takes only the exact layout.
+    function test_onlyExactProofLength() public view {
+        bytes32 kh = keccak256("key");
+        bytes32 d = keccak256("digest");
+        bytes memory proof = sp1.prove(VKEY, kh, d);
+        assertEq(proof.length, pv.PROOF_LENGTH());
+        assertTrue(pv.verifyProof(kh, d, proof));
+        assertFalse(pv.verifyProof(kh, d, bytes.concat(proof, hex"deadbeef")));
+        assertFalse(pv.verifyProof(kh, d, bytes.concat(proof, new bytes(2420 - 356 - 1))));
+        bytes memory short = new bytes(355);
+        for (uint256 i; i < 355; i++) {
+            short[i] = proof[i];
+        }
+        assertFalse(pv.verifyProof(kh, d, short));
     }
 
     function test_gasBurnerIsBoundedAndFalse() public {

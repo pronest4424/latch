@@ -7,6 +7,12 @@ interface ISP1Verifier {
     function verifyProof(bytes32 programVKey, bytes calldata publicValues, bytes calldata proofBytes) external view;
 }
 
+/// @notice `ISP1VerifierWithHash` from the same repository: the hash that identifies a verifier version. The first four
+///         bytes of every proof for that verifier are this hash's first four bytes.
+interface ISP1VerifierWithHash is ISP1Verifier {
+    function VERIFIER_HASH() external pure returns (bytes32);
+}
+
 /// @notice Checks a zero-knowledge proof that an ML-DSA-44 signature (FIPS 204, ctx "latch/v1") by the key with
 ///         keccak256 `keyHash` over the 32-byte `digest` verified. See `LatchMLDSAProofVerifier`.
 interface IMLDSAProofVerifier {
