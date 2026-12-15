@@ -122,6 +122,13 @@ npx tsx scripts/e2e-zk.ts record                                                
 LATCH_TESTNET_RPC=https://rpc.testnet.chain.robinhood.com forge test --mc ZKProofFork -vv  # real proofs, fork
 ```
 
+Proofs from the console (`/api/zk-proofs`, `src/lib/server/zk-proofs.ts`) start `.github/workflows/zk-account-proof.yml`
+with a job id; the workflow fetches the job from the site and posts the proof back, and the server keeps it only after an
+on-chain `verifyProof`. Railway env: `ZK_PROVER_GITHUB_TOKEN` (fine-grained token for the repo, "Actions: read and
+write" only; without it the console button is greyed out), optional `ZK_PROVER_REPO` (default pronest4424/latch),
+`ZK_PROVER_REF` (main), `ZK_PROVER_MAX_PENDING` (3), `ZK_PROVER_DAILY_LIMIT` (10). Optional repo variable
+`LATCH_SITE_URL` (default https://www.latchlabs.tech).
+
 `-f prover=network` proves on the Succinct Prover Network instead (repo secret `SP1_NETWORK_PRIVATE_KEY`, a requester
 key funded with PROVE on Ethereum mainnet).
 

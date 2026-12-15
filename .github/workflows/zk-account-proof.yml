@@ -1,0 +1,104 @@
+# Proves one LatchZKAccount operation requested from the console (POST /api/zk-proofs on the Latch server, which
+# starts this workflow with the job id). It fetches the job's public key, digest and ML-DSA-44 signature from the
+# server, proves them with the pinned guest (same build and vkey check as zk-mldsa-proof.yml) and posts the proof
+# back. The server only keeps a proof that the account's on-chain verifier accepts, so nothing here is trusted.
+name: zk-account-proof
+run-name: zk-account-proof ${{ inputs.job_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Job id from POST /api/zk-proofs"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One proof at a time on the free runner; later requests wait in line.
+concurrency:
+  group: zk-account-proof
+  cancel-in-progress: false
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+        working-directory: research/zk-mldsa-groth16/script
+    env:
+      JOB_ID: ${{ inputs.job_id }}
+      LATCH_SITE: ${{ vars.LATCH_SITE_URL || 'https://www.latchlabs.tech' }}
+      SP1_PROVER: cpu
+      RUST_LOG: info
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Fetch the job"
+        run: |
+          set -euo pipefail
+          [[ "$JOB_ID" =~ ^[A-Za-z0-9_-]{8,40}$ ]] || { echo "::error::bad job id"; exit 1; }
+          mkdir -p ../inputs
+          curl -fsS --retry 3 "$LATCH_SITE/api/zk-proofs/$JOB_ID/input" -o ../inputs/job.json
+          python3 - <<'PY'
+          import json, re
+          j = json.load(open("../inputs/job.json"))
+          hexre = lambda n: re.compile(r"^0x[0-9a-fA-F]{%d}$" % (2 * n))
+          assert hexre(1312).match(j["pk"]) and hexre(32).match(j["digest"]) and hexre(2420).match(j["sig"]), "bad job input"
+          print("job input: pk 1312 B, digest", j["digest"], ", sig 2420 B")
+          PY
+
+      - name: "Free disk space and add swap (the Groth16 wrap needs ~14 GB RAM)"
+        working-directory: /
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+
+      - name: "System packages (protoc for sp1-prover-types)"
+        working-directory: /
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q protobuf-compiler
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/zk-mldsa-groth16/script -> target
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.sp1/circuits
+          key: sp1-circuits-v6.1.0
+
+      - name: "Install the SP1 toolchain (pinned)"
+        working-directory: /
+        run: |
+          curl -L https://sp1up.succinct.xyz | bash
+          echo "$HOME/.sp1/bin" >> "$GITHUB_PATH"
+          "$HOME/.sp1/bin/sp1up" --version v6.10.0
+
+      - name: "Build (guest in the pinned Docker image, --locked) and check the vkey"
+        run: |
+          set -euo pipefail
+          cargo build --release --locked 2>&1 | tail -20
+          got=$(RUST_LOG=warn cargo run --release --locked -- vkey 2>/dev/null | grep -oE '0x[0-9a-f]{64}' | tail -1)
+          want=$(tr -d '[:space:]' < ../program/vkey.txt)
+          echo "vkey built $got, committed $want"
+          [ "$got" = "$want" ] || { echo "::error::vkey mismatch"; exit 1; }
+
+      - name: "Prove (Groth16)"
+        run: |
+          set -o pipefail
+          cargo run --release --locked -- --input ../inputs/job.json prove --system groth16 --out ../proofs/job.json 2>&1 | grep -vE "Memory usage is high" | tail -30
+
+      - name: "Post the proof to the server"
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > ../proofs/result.json
+          import json
+          p = json.load(open("../proofs/job.json"))
+          print(json.dumps({"proof": p["proof"], "vkey": p["vkey"], "proveSeconds": p.get("proveSeconds")}))
+          PY
+          curl -fsS --retry 3 -X POST -H "content-type: application/json" --data @../proofs/result.json "$LATCH_SITE/api/zk-proofs/$JOB_ID/result" | head -c 400; echo
