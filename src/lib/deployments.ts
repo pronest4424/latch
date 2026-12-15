@@ -13,7 +13,10 @@ export type Deployment = {
       | "LatchHybridFactory"
       | "LatchControllerFactory"
       | "LatchControllerV2Factory"
-      | "LatchBatchVerifier",
+      | "LatchBatchVerifier"
+      | "LatchZKAccountFactory"
+      | "LatchMLDSAProofVerifier"
+      | "SP1VerifierGroth16",
       { address: Address; tx?: string; block?: number; gasUsed?: number; feeWei?: string }
     >
   >;
@@ -26,6 +29,21 @@ export type Deployment = {
   e2e?: E2ERun;
   /** Written by contracts/script/E2EV2.s.sol + scripts/e2e-v2.mjs on a live chain (break-glass pause, Safe guard). */
   e2eV2?: E2EV2Run;
+  /** The ZK account's proof setup (contracts/script/DeployZK.s.sol). */
+  zk?: { programVKey: string };
+  /** Written by contracts/script/E2EZK.s.sol + scripts/e2e-zk.ts: the same transfer with a proof and with a signature. */
+  e2eZk?: E2EZkRun;
+};
+
+export type E2EZkRun = {
+  chainId: number;
+  ranAt: string;
+  relayer: Address;
+  account: Address;
+  proof: { bytes: number; proveSeconds: number | null; prover: string | null };
+  transactions: { label: string; hash: string; block: number; gasUsed: number; calldataBytes: number; feeWei: string }[];
+  comparison: { proofPathGas: number; signaturePathGas: number; ratio: number };
+  checks: { label: string; result: string }[];
 };
 
 export type E2EV2Run = {

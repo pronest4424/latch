@@ -25,11 +25,26 @@ if (v2) {
   src.LatchControllerV2Implementation = v2.LatchControllerV2Implementation;
 }
 
+// ZK account (script/DeployZK.s.sol → deployments/<chainid>-zk.json), if deployed on this chain. The testnet
+// deployment made before the internal review is kept as <chainid>-zk-prereview.json and is not published.
+const zkFile = join(root, "contracts/deployments", `${chainId}-zk.json`);
+const zk = existsSync(zkFile) ? JSON.parse(readFileSync(zkFile, "utf8")) : undefined;
+if (zk) {
+  if (zk.MLDSA44Verifier?.toLowerCase() !== src.MLDSA44Verifier?.toLowerCase()) throw new Error("ZK deployment uses a different verifier");
+  for (const n of ["LatchZKAccountFactory", "LatchMLDSAProofVerifier", "SP1VerifierGroth16"]) {
+    src[n] = zk[n];
+    names.push(n);
+  }
+  src.LatchZKAccountImplementation = zk.LatchZKAccountImplementation;
+}
+
 // Optional: tx hashes and blocks from the forge broadcast file.
 const txs = {};
 let deployer;
-for (const script of ["Deploy.s.sol", "DeployV2.s.sol"]) {
-  const runFile = join(root, "contracts/broadcast", script, String(chainId), "run-latest.json");
+for (const script of ["Deploy.s.sol", "DeployV2.s.sol", "DeployZK.s.sol", "../research/zk-mldsa-groth16/contracts/broadcast/DeploySP1Verifier.s.sol"]) {
+  const runFile = script.startsWith("../")
+    ? join(root, script.slice(3), String(chainId), "run-latest.json")
+    : join(root, "contracts/broadcast", script, String(chainId), "run-latest.json");
   if (!existsSync(runFile)) continue;
   const run = JSON.parse(readFileSync(runFile, "utf8"));
   for (const t of run.transactions ?? []) if (t.contractName && t.contractAddress) txs[t.contractAddress.toLowerCase()] = { tx: t.hash };
@@ -71,6 +86,9 @@ const e2e = existsSync(e2eFile) ? JSON.parse(readFileSync(e2eFile, "utf8")) : un
 // End-to-end run of the v2 contracts (contracts/script/E2EV2.s.sol), if one exists for this chain.
 const e2eV2File = join(root, "contracts/deployments", `e2e-v2-${chainId}.json`);
 const e2eV2 = existsSync(e2eV2File) ? JSON.parse(readFileSync(e2eV2File, "utf8")) : undefined;
+// End-to-end run of the ZK account (contracts/script/E2EZK.s.sol + scripts/e2e-zk.ts), only with a ZK deployment.
+const e2eZkFile = join(root, "contracts/deployments", `e2e-zk-${chainId}.json`);
+const e2eZk = zk && existsSync(e2eZkFile) ? JSON.parse(readFileSync(e2eZkFile, "utf8")) : undefined;
 
 // Source verification on Sourcify (https://sourcify.dev), checked for every contract and implementation.
 async function sourcify(address) {
@@ -89,6 +107,8 @@ const allAddresses = [
   src.LatchHybridImplementation,
   src.LatchControllerImplementation,
   src.LatchControllerV2Implementation,
+  src.LatchZKAccountImplementation,
+  e2eZk?.account,
   ...(e2eV2?.contracts ? Object.values(e2eV2.contracts) : []),
 ].filter(Boolean);
 const verified = Object.fromEntries(
@@ -106,11 +126,14 @@ out[network] = {
     LatchHybridAccount: src.LatchHybridImplementation,
     LatchController: src.LatchControllerImplementation,
     ...(src.LatchControllerV2Implementation ? { LatchControllerV2: src.LatchControllerV2Implementation } : {}),
+    ...(src.LatchZKAccountImplementation ? { LatchZKAccount: src.LatchZKAccountImplementation } : {}),
   },
+  ...(zk ? { zk: { programVKey: zk.programVKey } } : {}),
   ...(flag("demo") ? { demo: JSON.parse(flag("demo")) } : e2e?.demo ? { demo: e2e.demo } : out[network]?.demo ? { demo: out[network].demo } : {}),
   ...(Object.keys(verified).length ? { verified } : {}),
   ...(e2e ? { e2e } : {}),
   ...(e2eV2 ? { e2eV2 } : {}),
+  ...(e2eZk ? { e2eZk } : {}),
 };
 writeFileSync(join(root, "src/contracts/deployments.json"), JSON.stringify(out, null, 2) + "\n");
 console.log(`src/contracts/deployments.json: ${network} ← chain ${chainId}`);

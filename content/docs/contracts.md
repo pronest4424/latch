@@ -23,6 +23,8 @@ the spec ever disagree, the spec wins and the code is a bug. The contracts are n
 | `LatchController` | `contracts/src/LatchController.sol` | Timelocked admin controller: queue with a signature, wait, execute |
 | `LatchMLDSAKey` | `contracts/src/LatchMLDSAKey.sol` | Stores one ML-DSA-44 public key and its expanded form for cheaper checks |
 | `LatchAccountFactory`, `LatchHybridFactory`, `LatchControllerFactory` | `contracts/src/*Factory.sol` | Deploy ERC-1167 proxies with CREATE2, idempotently |
+| `LatchZKAccount`, `LatchZKAccountFactory` | `contracts/src/LatchZKAccount*.sol` | A `LatchAccount` that also accepts an SP1 Groth16 proof of its ML-DSA-44 signature ([page](/docs/latch-zk-account)) |
+| `LatchMLDSAProofVerifier` | `contracts/src/verifiers/LatchMLDSAProofVerifier.sol` | Checks that proof against a pinned SP1VerifierGroth16 v6.1.0 and the Latch guest's vkey |
 
 ## How they fit
 

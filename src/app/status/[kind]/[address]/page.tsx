@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 const KINDS: Record<LatchKind, { label: string; doc: string }> = {
   account: { label: "Latch account", doc: "/docs/latch-account" },
   hybrid: { label: "Latch hybrid account", doc: "/docs/latch-hybrid-account" },
+  zk: { label: "Latch ZK account", doc: "/docs/latch-zk-account" },
   controller: { label: "Latch controller", doc: "/docs/latch-controller" },
 };
 

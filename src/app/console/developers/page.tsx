@@ -121,6 +121,7 @@ const API: { method: string; path: string; what: string; example?: string }[] = 
 const ABIS: [string, string][] = [
   ["account", "LatchAccount (ML-DSA-44)"],
   ["hybrid", "LatchHybridAccount (ML-DSA-44 + SLH-DSA)"],
+  ["zk-account", "LatchZKAccount (ML-DSA-44 + optional SP1 Groth16 proof)"],
   ["controller", "LatchController (timelocked admin)"],
   ["mldsa44-verifier", "MLDSA44Verifier"],
   ["slh-verifier", "SLHDSASha2128sVerifier"],

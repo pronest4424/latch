@@ -6,7 +6,7 @@ import type { Keyfile } from "../latch/keyfile";
 import type { NetworkName } from "../latch/chains";
 import { isLive } from "../deployments";
 
-export type TrackedKind = "account" | "hybrid" | "controller";
+export type TrackedKind = "account" | "hybrid" | "zk" | "controller";
 export type Tracked = { address: string; kind: TrackedKind; network: NetworkName; label?: string; keyId?: string; addedAt: string };
 export type StoredKey = Keyfile & { backedUpAt?: string };
 export type Watch = { kind: "address" | "chain"; id: string; network?: NetworkName; note?: string; addedAt: string };

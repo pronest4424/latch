@@ -23,11 +23,16 @@ src/
   LatchControllerV2.sol                  v1 + cold key break-glass pause (only pause(), no timelock)
   LatchSafeGuard.sol                     Safe v1.3/v1.4 guard: ML-DSA-44 co-signature on every Safe tx; one per Safe
   LatchBatchVerifier.sol                 several ML-DSA / hybrid signatures in one call, stops at the first bad one
+  LatchZKAccount.sol, LatchZKAccountFactory.sol
+                                         LatchAccount + executeWithProof (SP1 Groth16 proof of the ML-DSA signature)
+  verifiers/LatchMLDSAProofVerifier.sol  checks that proof against a pinned SP1VerifierGroth16 v6.1.0 and the guest vkey
   LatchAccountFactory.sol, LatchHybridFactory.sol, LatchControllerFactory.sol, LatchControllerV2Factory.sol
                                          CREATE2 + ERC-1167 proxies
   interfaces/IVerifiers.sol, interfaces/ISafe.sol, utils/SSTORE2.sol, utils/MinimalProxy.sol
 script/Deploy.s.sol                      deploys both verifiers + 3 factories, writes deployments/<chainid>.json
 script/DeployV2.s.sol                    adds LatchBatchVerifier + LatchControllerV2Factory, writes <chainid>-v2.json
+script/DeployZK.s.sol                    adds LatchMLDSAProofVerifier + LatchZKAccountFactory, writes <chainid>-zk.json
+script/E2EZK.s.sol                       ZK account end-to-end run (proof path vs signature path)
 test/                                    forge tests (see below); test/fixtures/gen.mjs makes the noble fixtures
 tools/gen-mldsa-tables.mjs               regenerates the unrolled Keccak rounds, round constants and zeta table
 ```

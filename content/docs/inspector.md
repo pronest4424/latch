@@ -24,7 +24,7 @@ Each address at the bottom of a path gets one of these marks:
 |---|---|
 | ECDSA, key public | A wallet that has sent at least one transaction. Its secp256k1 public key is on-chain already. |
 | ECDSA, key not yet public | A wallet that has never sent a transaction. Only the address, a hash of the key, is public until it does. |
-| Post-quantum | A Latch account, hybrid account or controller, or a Safe with a Latch guard bound to it and no modules. Only an ML-DSA (and for hybrids also SLH-DSA) signature moves it; the guarded Safe also needs its owners. |
+| Post-quantum | A Latch account, hybrid account, ZK account or controller, or a Safe with a Latch guard bound to it and no modules. Only an ML-DSA (and for hybrids also SLH-DSA) signature moves it, or for a ZK account with proofs on, a proof that such a signature verified (the report says so); the guarded Safe also needs its owners. |
 | Inherits | A Safe, timelock or owned contract: as strong as the keys behind it. |
 | Renounced | Address zero: the power was given up. |
 

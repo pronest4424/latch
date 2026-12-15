@@ -15,6 +15,8 @@ No external audit has taken place. The contracts, verifiers, SDK and CLI were wr
 
 The newer contracts, [`LatchControllerV2`](/docs/latch-controller-v2), [`LatchSafeGuard`](/docs/latch-safe-guard) and `LatchBatchVerifier`, are tested in Foundry and deployed on mainnet and testnet (2026-12-13); the end-to-end run with real signatures was on testnet. A Safe guard can freeze a Safe for good if its ML-DSA key is lost; read its page before installing one.
 
+[`LatchZKAccount`](/docs/latch-zk-account) (2026-12-15, mainnet) had an internal review only, which is not an audit. With proofs on it also trusts SP1 and its Groth16 setup, and a proof takes about 35 minutes to make today.
+
 ## Cost
 
 Post-quantum signatures are large (2,420 bytes for ML-DSA-44, 7,856 bytes for SLH-DSA-SHA2-128s) and are checked in ordinary contract code, not a precompile. Every `execute` pays for that check. A hybrid account checks two signatures and costs noticeably more. Measured figures live on the [evidence](/docs/evidence) page:

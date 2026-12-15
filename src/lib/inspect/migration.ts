@@ -14,6 +14,7 @@ const SLOT_ADMIN = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b
 const DEFAULT_ADMIN_ROLE = ("0x" + "00".repeat(32)) as Hex;
 const KIND_ACCOUNT = keccak256(stringToBytes("latch.account.v1"));
 const KIND_HYBRID = keccak256(stringToBytes("latch.hybrid.v1"));
+const KIND_ZK = keccak256(stringToBytes("latch.zkaccount.v1"));
 const KIND_CONTROLLER = keccak256(stringToBytes("latch.controller.v1"));
 
 const fn = (name: string, inputs: string[], outputs: string[] = [], stateMutability: "view" | "nonpayable" = "nonpayable") =>
@@ -88,7 +89,7 @@ async function kindOf(c: PublicClient, network: NetworkName, address: Address): 
   // Any contract can answer latchKind(); only a proxy of an official Latch implementation counts (as in the inspector).
   if (isOfficialLatchProxy(network, code, kind)) {
     if (kind === KIND_CONTROLLER) return "latch-controller";
-    if (kind === KIND_ACCOUNT) return "latch-account";
+    if (kind === KIND_ACCOUNT || kind === KIND_ZK) return "latch-account";
     if (kind === KIND_HYBRID) return "latch-hybrid";
   }
   const owners = await tryRead<Address[]>(c, address, ABI.getOwners, "getOwners");

@@ -285,13 +285,38 @@
         "block": 136748010,
         "gasUsed": 502337,
         "feeWei": "10047744674000"
+      },
+      "LatchZKAccountFactory": {
+        "address": "0x438c160C67875547cD40D7dc89db1Fe351d51a22",
+        "tx": "0x648ba5a8833e0ad3a504656689fadb7e6dfc16b51756baf4ca182ffe832cc131",
+        "block": 138615493,
+        "gasUsed": 2599811,
+        "feeWei": "52027417732000"
+      },
+      "LatchMLDSAProofVerifier": {
+        "address": "0x51ff6502B4eE36013808caD93A1855Ed21fE9F08",
+        "tx": "0x005a22fc0c1d8b88ec67a6eaa64f884b694fe7123e370fff9202a32bbc47c607",
+        "block": 138615461,
+        "gasUsed": 295348,
+        "feeWei": "5915229744000"
+      },
+      "SP1VerifierGroth16": {
+        "address": "0x359654101a6ac2134CFFbbF110B930438a0DfBe8",
+        "tx": "0x0484bcaf065286b7954376825984f2114999094b7b18e5373e66c4e92558697d",
+        "block": 138614257,
+        "gasUsed": 1534578,
+        "feeWei": "30792842148000"
       }
     },
     "implementations": {
       "LatchAccount": "0x77bd6F9E7F5215FF097edB3Dd0FfE52790cbD6bC",
       "LatchHybridAccount": "0xE3c6c40b62b2A9a31A65Bd48c6A1Fc10688737C6",
       "LatchController": "0x9D6B251Be56BA5Fc40ADF7c49E64246Aad626171",
-      "LatchControllerV2": "0xb89b5873874021c567853f5217667d173794Dfe5"
+      "LatchControllerV2": "0xb89b5873874021c567853f5217667d173794Dfe5",
+      "LatchZKAccount": "0x0875E755576c527B59Ae71308e864dec39067D36"
+    },
+    "zk": {
+      "programVKey": "0x004153242bc03f8df5344d334e58e45b5c78737d5d670caa2fd27cadc8f7dd0c"
     },
     "demo": {
       "account": "0x0E57A507Ce15254aA6fB72fFBd8193094eA182D6",
@@ -330,6 +355,18 @@
         "match": "match",
         "verifiedAt": "2026-12-13T01:50:08Z"
       },
+      "0x438c160c67875547cd40d7dc89db1fe351d51a22": {
+        "match": "match",
+        "verifiedAt": "2026-12-15T10:56:47Z"
+      },
+      "0x51ff6502b4ee36013808cad93a1855ed21fe9f08": {
+        "match": "match",
+        "verifiedAt": "2026-12-15T10:56:44Z"
+      },
+      "0x359654101a6ac2134cffbbf110b930438a0dfbe8": {
+        "match": "match",
+        "verifiedAt": "2026-12-15T10:56:37Z"
+      },
       "0x77bd6f9e7f5215ff097edb3dd0ffe52790cbd6bc": {
         "match": "match",
         "verifiedAt": "2026-12-10T04:14:18Z"
@@ -345,6 +382,10 @@
       "0xb89b5873874021c567853f5217667d173794dfe5": {
         "match": "match",
         "verifiedAt": "2026-12-13T01:50:11Z"
+      },
+      "0x0875e755576c527b59ae71308e864dec39067d36": {
+        "match": "match",
+        "verifiedAt": "2026-12-15T10:56:48Z"
       }
     },
     "e2e": {
@@ -458,6 +499,62 @@
         "gas": 41860556,
         "feeWei": "843320482062000"
       }
+    },
+    "e2eZk": {
+      "chainId": 4663,
+      "ranAt": "2026-12-15T11:52:22.000Z",
+      "relayer": "0xc3964d892062472C7F2157d0A8b26eCcB0c6e2A9",
+      "account": "0x11888aa62CFc5ef79324AA96428C1567257542E8",
+      "proof": {
+        "bytes": 356,
+        "proveSeconds": 2168.116586475,
+        "prover": "cpu"
+      },
+      "transactions": [
+        {
+          "label": "create LatchZKAccount (proofs on, guardian = relayer)",
+          "hash": "0x70b350645e806c91ff42fef2cbee9c8ac459b2b819675d9728189be29b74b131",
+          "block": 138615800,
+          "gasUsed": 10959106,
+          "calldataBytes": 1540,
+          "feeWei": "220365703448000"
+        },
+        {
+          "label": "fund the account",
+          "hash": "0x1ace5043be67a4be8217359c983beead5573e3863c6d5929985bcea7c5fbb936",
+          "block": 138615817,
+          "gasUsed": 25176,
+          "calldataBytes": 0,
+          "feeWei": "504879504000"
+        },
+        {
+          "label": "executeWithProof: SP1 Groth16 proof (nonce 0)",
+          "hash": "0x303931c3c029c3b5c4a8232a6bab941ca7145b6a8775c0a193bcd21d98a72335",
+          "block": 138648540,
+          "gasUsed": 301654,
+          "calldataBytes": 708,
+          "feeWei": "6075914868000"
+        },
+        {
+          "label": "execute: ML-DSA-44 signature checked on-chain (nonce 1)",
+          "hash": "0xb46d66dcf10d2ca7447534b347b33b3895249e179f58ac3501b7848ef37ab898",
+          "block": 138648573,
+          "gasUsed": 2572673,
+          "calldataBytes": 2756,
+          "feeWei": "51453460000000"
+        }
+      ],
+      "comparison": {
+        "proofPathGas": 301654,
+        "signaturePathGas": 2572673,
+        "ratio": 8.5
+      },
+      "checks": [
+        {
+          "label": "account nonce after both ops",
+          "result": "2"
+        }
+      ]
     }
   }
 }

@@ -42,6 +42,14 @@ A v2 controller's page shows whether its cold key is on, the cold key's ten word
 
 Keep the cold key as a separate keyfile, offline. See [LatchControllerV2](/docs/latch-controller-v2).
 
+## ZK account
+
+Where the ZK account factory is deployed (mainnet), the account form offers a third type, **ZK account**, with a box
+for whether it accepts ZK proofs from the start. A ZK account's page has the usual tabs (its `execute` is the same as
+an ML-DSA account's) plus **ZK proofs**: whether proofs are on, the proof verifier and program vkey, a signed switch
+for the owner and an off-only switch for the guardian wallet. The console does not make proofs; see
+[LatchZKAccount](/docs/latch-zk-account) for how to make one and send it.
+
 ## Safe guard
 
 The Safe guard page at [/console/safe-guard](/console/safe-guard) adds an ML-DSA-44 co-signature to an existing Safe (v1.3 or v1.4):
