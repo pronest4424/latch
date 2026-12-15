@@ -1,0 +1,9 @@
+{
+  "LatchMLDSAProofVerifier": "0x7596DbCae596e6FE41714267977d9b6780d69FBD",
+  "LatchZKAccountFactory": "0x322DB9c8661b1ac3e5f76cF6fce3Df8398A45e7C",
+  "LatchZKAccountImplementation": "0x3BAf70f9ebfe7dA0379a51196AF09f3C1Bd7140d",
+  "MLDSA44Verifier": "0xca16192c151d59ad4388e5cb56F8B300F3132FBe",
+  "SP1VerifierGroth16": "0xa9b1577019BC6B5963f7b7EEe7d848E42A6Ea0Df",
+  "chainId": 46630,
+  "programVKey": "0x004f0e4ce92ca6df4d7b31f66369f69a819cf859789575367748e27cda58cd68"
+}

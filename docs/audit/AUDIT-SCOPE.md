@@ -64,9 +64,47 @@ build drops the CBOR metadata hash). LatchSafeGuard has no shared deployment: ea
 None of the contracts has an owner or an upgrade path; a finding in deployed code is fixed by deploying new
 contracts, not by upgrading.
 
+## Addendum: ZK account (added 2026-12-15, not frozen yet)
+
+New contracts that let an account authorise an operation with an SP1 Groth16 proof of its ML-DSA-44 signature
+instead of the signature itself. They do not change any file in the frozen scope above (they reuse
+`LatchAccountBase`, `LatchMLDSAKey`, `MinimalProxy` and `SSTORE2` unchanged). Freeze them with their own commit hash
+before handing over.
+
+| File | Lines | SLOC | Notes |
+|---|---:|---:|---|
+| `src/LatchZKAccount.sol` | 120 | 74 | `LatchAccount` + `executeWithProof`, proof switch (owner on/off, guardian off only), ERC-1271 length dispatch. |
+| `src/LatchZKAccountFactory.sol` | 84 | 66 | CREATE2 + ERC-1167; salt also binds `proofsEnabled`. |
+| `src/verifiers/LatchMLDSAProofVerifier.sol` | 60 | 25 | Rebuilds the 96-byte public values, calls a pinned SP1VerifierGroth16 with a 500k gas cap, never reverts. |
+| `src/interfaces/IProofVerifiers.sol` | 15 | 7 | `ISP1Verifier` (one function) and `IMLDSAProofVerifier`. |
+| **Solidity total** | **279** | **172** | |
+
+The proof is only as good as the program it proves. The verification key pins this Rust code, so it is part of the
+ZK review even though it does not run on-chain:
+
+| File | What to check |
+|---|---|
+| `research/zk-mldsa-groth16/lib/src/lib.rs` | ML-DSA-44 verify with ctx "latch/v1" over a 32-byte digest; public-value encoding matches `abi.encode(bytes32, bytes32, bool)`; malformed input gives `valid = false`, never a panic that could be confused with acceptance. |
+| `research/zk-mldsa-groth16/program/src/main.rs` | Reads exactly (pk, digest, sig), commits exactly the 96 bytes. |
+| `research/zk-mldsa-groth16/vendor/sha3-0.10.9-sp1.diff` | 66-line diff against crates.io sha3 0.10.9: Keccak-f[1600] through SP1's `keccak_permute` syscall on the zkVM target only, as in Succinct's own sha3 0.10.8 patch. |
+
+Third-party code the ZK path trusts and that this audit does not cover: the `fips204` crate 0.5.1, SP1 6.10.0 (zkVM,
+recursion, circuits v6.1.0) and its `SP1VerifierGroth16` contract, gnark's Groth16 and the circuit's trusted setup.
+
+Questions for the reviewer:
+
+1. Can `executeWithProof` run an operation the key holder did not sign (wrong digest, wrong account, another
+   chain, an old nonce, a rotated key)?
+2. Can the ERC-1271 length dispatch be abused, e.g. a 2,420-byte blob that is a valid proof or a short blob read as a
+   signature?
+3. Can the gas cap or the try/catch in `LatchMLDSAProofVerifier` turn a bad proof into acceptance under any gas
+   amount the caller chooses?
+4. Does the guest commit `valid = true` only when FIPS 204 verification succeeds for exactly those (pk, digest)?
+
 ## Out of scope
 
-- `research/zk-mldsa-groth16/` (research track, not for mainnet).
+- `research/zk-mldsa-groth16/` except the three files named in the ZK addendum (benchmarks, the host script, the
+  research wrapper `LatchGroth16Verifier`, CI workflow).
 - Off-chain code: `src/lib/server/watchtower.ts` and the watchtower API routes, `src/lib/inspect/` (inspector and
   migration plan), the badge, credits and every other server route.
 - The front end (React / Next.js).
