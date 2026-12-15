@@ -1,5 +1,18 @@
 # BENCHMARK: zk-mldsa-groth16
 
+## 0000. Proof requested from the production site (2026-12-15)
+
+The console's "Pay with a proof" path, end to end in production
+(`contracts/deployments/e2e-zk-4663.console-job.json`):
+
+1. A request signed with the e2e account's key went to `https://www.latchlabs.tech/api/zk-proofs`; the server checked
+   it on-chain (official ZK account, proofs on, digest at nonce 2, ML-DSA-44 signature) and started
+   `zk-account-proof.yml` itself ([run 49591463694](https://github.com/pronest4424/latch/actions/runs/49591463694)).
+2. The run fetched the job, built the guest in Docker, matched `program/vkey.txt`, proved in **2,116 s**, and posted the
+   proof; the server accepted it after an on-chain `verifyProof`. **49 minutes** from request to proof.
+3. The owner's wallet sent `executeWithProof`: tx `0x7ebc2e50…d097`, block 138,847,091, **285,078 gas**, 708 calldata
+   bytes, 54 minutes after the request.
+
 ## 000. ZK account on Robinhood Chain mainnet (2026-12-15)
 
 After an internal review (`docs/audit/INTERNAL-REVIEW-ZK.md`, not an audit) the fixed contracts were deployed on
