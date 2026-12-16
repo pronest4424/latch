@@ -114,6 +114,7 @@ latchkit calldata account --calls calls.json --deadline 1767225600 --sig sig.hex
 latchkit calldata hybrid  --calls calls.json --deadline 1767225600 --sig mldsa.hex --slh-sig slh.hex
 latchkit calldata queue   --target 0xTarget --value 0 --data 0x... --salt 0x... --sig sig.hex
 latchkit calldata cancel  --op 0xOpId --sig sig.hex
+latchkit calldata zk      --job job.json      # LatchZKAccount.executeWithProof, from a ready proof job
 ```
 
 Send the output as the `data` of a transaction to the account or controller address, with value 0.
@@ -197,5 +198,24 @@ latchkit calldata safe-cosig --sig cosig.hex
 
 `--safe-tx-hash` takes the hash shown in the Safe app instead of `--to`, `--value`, `--data`, which is easier for
 transactions with gas refunds or a delegatecall. The co-signature only works for that executor.
+
+## A payment with a ZK proof (LatchZKAccount)
+
+A [ZK account](/docs/latch-zk-account) takes the same signature as any Latch account, or a proof of it. The Latch
+prover makes the proof on GitHub Actions (about 40 minutes); the proof is checked on-chain before it is handed back.
+
+```bash
+latchkit digest account --chain 4663 --account 0xZkAcct --nonce 3 --deadline +24h --calls pay.json
+latchkit sign ops.latchkey.json 0xDigest --out sig.hex
+latchkit prove request --account 0xZkAcct --calls pay.json --deadline <printed deadline> --sig sig.hex
+# prints a job id; the server checks the request on-chain first
+latchkit prove status <job-id> --out job.json   # exit code 0 = ready, 3 = still running, 2 = failed
+latchkit calldata zk --job job.json
+# send the calldata to 0xZkAcct from any wallet (about 290,000 gas instead of about 2,570,000)
+```
+
+Pass the exact deadline that `digest account` printed, at least 2 hours ahead, and do not sign another operation for
+the account until this one has run. The signed operation is public while it is proved (the prover runs in public CI);
+anyone who sees it can only run exactly that operation.
 
 Errors print as `latchkit: <message>` and exit with code 1.

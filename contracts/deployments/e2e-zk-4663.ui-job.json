@@ -1,0 +1,38 @@
+{
+  "requestedAt": "2026-12-15T17:44:22.000Z",
+  "job": {
+    "id": "f0c5a7o8Ue5RSBt5",
+    "network": "mainnet",
+    "account": "0x11888aa62CFc5ef79324AA96428C1567257542E8",
+    "calls": [
+      {
+        "target": "0xc3964d892062472C7F2157d0A8b26eCcB0c6e2A9",
+        "value": "10000000000000",
+        "data": "0x"
+      }
+    ],
+    "deadline": 1797443061,
+    "nonce": "3",
+    "digest": "0xda36dec86deada2228d0704db96d5d2143b7de44e697f83b9160fc5243f21da9",
+    "status": "ready",
+    "proof": "0x4388a21c0000000000000000000000000000000000000000000000000000000000000000002f850ee998974d6cc00e50cd0814b098c05bfade466d28573240d057f253520000000000000000000000000000000000000000000000000000000000000000192ebece4ba86bee6defa17175e3d21fa53f9606eddfe5a06426260dea2bd6290e8e2b1f323c0c7ef44e546567200f71f0b56128c06fcfc9a98ba2953a9c86503041d3fa8ecea4d9f9cf08a5b004bc5bc184b35931e4f12db369ca2d6b88a8581919ccfee7d4d39772df63bc29d0d09be8a011ebc360cc40d0ce2c6e5b0208c200808ba232b160d8371fca74ac1c0a9cb5e476bb6fca02945a76f32345c5ae861e912eed984ba5acd7ac7594921085fbb2508e08588aa563823a24de69ff78010d49ebc96177984f510a8960d15af69926fe851e20a22243f68c366d10d0de330d51a771cf34de5e04f51a1964ad1b8581f62a135c0ea436ade2f7f2dc690947",
+    "proveSeconds": 1862.750939002,
+    "error": null,
+    "createdAt": "2026-12-15T17:44:22.000Z",
+    "updatedAt": "2026-12-15T18:23:46.342Z"
+  },
+  "description": "Production end-to-end of the console UI and the CLI: in a headless browser on https://www.latchlabs.tech, the e2e ZK account key file was imported in the account page, the operation was signed in the sign dialog and \"Pay with a proof\" requested the proof; the server checked it on-chain and started .github/workflows/zk-account-proof.yml (run 49606134526), which posted the proof back, and the page showed Proof ready with Send with proof. latchkit prove status --job and latchkit calldata zk --job produced the executeWithProof calldata, which the owner's wallet sent with cast send.",
+  "workflowRun": "https://github.com/pronest4424/latch/actions/runs/49606134526",
+  "sent": {
+    "tx": "0x2e98ba32c4892298e22d8317b7c9bc6e257f03b307c4735e9122d6d48809b8b4",
+    "block": 139630202,
+    "minedAt": "2026-12-16T16:20:25Z",
+    "from": "0xc3964d892062472c7f2157d0a8b26eccb0c6e2a9",
+    "function": "executeWithProof",
+    "calldataFrom": "latchkit calldata zk --job f0c5a7o8Ue5RSBt5",
+    "gasUsed": 286381,
+    "calldataBytes": 708,
+    "feeWei": "5779168580000",
+    "accountNonceAfter": 4
+  }
+}
