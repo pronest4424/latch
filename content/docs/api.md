@@ -10,6 +10,9 @@ use and ignore the rest.
 
 Base URL: the site's own origin, for example `https://<site>/api/...`.
 
+For programmatic use with a stable contract (snake_case answers, OpenAPI, per-call payment with x402 or an API key),
+use the [paid API (v1)](/docs/paid-api) instead.
+
 ## Conventions
 
 - Errors are JSON `{ "error": "message" }` with status 400 (bad input), 401 (sign in first), 403 (a limit or a wrong
