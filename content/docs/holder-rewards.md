@@ -11,6 +11,18 @@ and nothing is promised.
 **Claim:** [/rewards](/rewards) · **Numbers:** [/rewards/stats](/rewards/stats) · **Contract:**
 `LatchMerkleDistributor` (not audited)
 
+## On Robinhood Chain mainnet
+
+| | |
+|---|---|
+| `LatchMerkleDistributor` | `0x30f62B97B8a143E70B01d7b634b3Da0F6729d39c` (block 139,654,463, tx `0x9f4081a4…cf9c`) |
+| Token | USDG `0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168` |
+| Publisher (owner) | Latch account `0x75C51d5001604Ef534d0763a5C2211C53F73a07C` (ML-DSA-44) |
+| Revenue wallet (sweep target) | `0x8E01331891FFEeb1dC602EE707eb394892986584` |
+| Claim window | 8 weeks after each week is published |
+
+No week has been published yet: the first one follows real API revenue.
+
 ## The flow
 
 ```text
@@ -26,7 +38,7 @@ API payments (USDG) -> public revenue wallet -> each week, a share -> LatchMerkl
    account can count double.
 3. **Merkle tree.** `scripts/rewards/build-merkle.ts` turns the allocations into `rewards/week-XX.json` (every
    address, its amount and its proof) and a root. The file is published in the repository before anything is paid.
-4. **Publish.** The publisher (a Latch controller or a multisig, never the deployer) calls `publishWeek(week, root,
+4. **Publish.** The publisher (a Latch account, controller or multisig, never the deployer) calls `publishWeek(week, root,
    total)`, which pulls exactly that week's total into the distributor. The contract only ever holds published weeks.
 5. **Claim.** Anyone can send a claim for an address with its proof; the USDG always goes to that address. Each
    address claims each week once.

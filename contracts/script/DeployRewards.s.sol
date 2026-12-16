@@ -34,12 +34,19 @@ contract DeployRewards is Script {
 
         string memory k = "rewards";
         vm.serializeUint(k, "chainId", block.chainid);
-        vm.serializeUint(k, "deployBlock", block.number);
+        vm.serializeUint(k, "deployBlock", l2BlockNumber());
         vm.serializeAddress(k, "token", token);
         vm.serializeAddress(k, "owner", owner);
         vm.serializeAddress(k, "sweepTo", sweepTo);
         vm.serializeUint(k, "claimWindow", window);
         string memory out = vm.serializeAddress(k, "LatchMerkleDistributor", address(d));
         vm.writeJson(out, string.concat("deployments/", vm.toString(block.chainid), "-rewards.json"));
+    }
+
+    /// @dev On Robinhood Chain (Arbitrum Orbit) `block.number` is the L1 block number, so the chain's own head is read
+    ///      over RPC (eth_blockNumber returns its quantity as big-endian bytes). The contract is created at or after it.
+    function l2BlockNumber() internal returns (uint256 n) {
+        bytes memory r = vm.rpc("eth_blockNumber", "[]");
+        for (uint256 i; i < r.length; i++) n = (n << 8) | uint8(r[i]);
     }
 }
