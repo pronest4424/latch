@@ -26,6 +26,7 @@ import {
   encodeControllerCancel,
   encodeHybridExecute,
   encodeSetColdKey,
+  encodeZkExecuteWithProof,
 } from "../src/lib/latch/abi";
 import { createKeyfile, unlockKeyfile, type Keyfile } from "./keyfile";
 
@@ -150,6 +151,16 @@ Calldata to relay (send with any wallet; it only pays gas)
   calldata set-cold-key --pubkey <hex|file|keyfile>        data for the queued LatchControllerV2 self op
   calldata break-glass  --target <addr> --sig <hex|file>   LatchControllerV2.breakGlassPause
   calldata safe-cosig   --sig <hex|file>                   block to append to the Safe owners' signatures
+  calldata zk         --job <job.json>  or  --calls <calls.json> --deadline <unix> --proof <hex|file>
+                                                             LatchZKAccount.executeWithProof
+
+ZK proofs (LatchZKAccount; the Latch prover runs on GitHub Actions, about 40 minutes)
+  prove request --account <addr> --calls <calls.json> --deadline <unix> --sig <hex|file> [--network mainnet]
+                                                             asks the Latch server for a proof; prints the job id
+  prove status <job-id> [--out job.json]                     queued | proving | ready | failed; writes the job when ready
+  (--site <url> on both, default https://www.latchlabs.tech. Sign the "digest account" of the ZK account at its current
+   nonce, and pass the exact unix deadline that command printed. Do not sign another operation for the account until
+   this one has run. Allow at least 2 hours: the server refuses shorter deadlines.)
 
 Chain (read-only)
   inspect <address> [--network mainnet|testnet]              who can change this contract, and with which keys
@@ -326,8 +337,53 @@ async function main() {
         console.log(encodeBreakGlassPause(getAddress(str(flags, "target")) as Address, hexArg(str(flags, "sig"), "sig")));
       } else if (kind === "safe-cosig") {
         console.log(safeGuardSuffix(hexArg(str(flags, "sig"), "sig")));
-      } else throw new Error("calldata account|hybrid|queue|cancel|set-cold-key|break-glass|safe-cosig");
+      } else if (kind === "zk") {
+        if (typeof flags.job === "string") {
+          const job = JSON.parse(readFileSync(flags.job, "utf8")) as { calls: { target: string; value: string; data: string }[]; deadline: number; proof: string | null };
+          if (!job.proof) throw new Error("that job has no proof yet");
+          const calls = job.calls.map((c) => ({ target: getAddress(c.target), value: BigInt(c.value), data: c.data as Hex }));
+          console.log(encodeZkExecuteWithProof(calls, BigInt(job.deadline), job.proof as Hex));
+        } else {
+          console.log(encodeZkExecuteWithProof(readCalls(str(flags, "calls")), BigInt(str(flags, "deadline")), hexArg(str(flags, "proof"), "proof")));
+        }
+      } else throw new Error("calldata account|hybrid|queue|cancel|set-cold-key|break-glass|safe-cosig|zk");
       return;
+    }
+
+    case "prove": {
+      const site = str(flags, "site", "https://www.latchlabs.tech").replace(/\/+$/, "");
+      if (pos[1] === "request") {
+        const calls = readCalls(str(flags, "calls"));
+        const body = {
+          network: str(flags, "network", "mainnet"),
+          account: getAddress(str(flags, "account")),
+          calls: calls.map((c) => ({ target: c.target, value: c.value.toString(), data: c.data })),
+          deadline: Number(deadlineArg(str(flags, "deadline"))),
+          signature: hexArg(str(flags, "sig"), "sig"),
+        };
+        const res = await fetch(`${site}/api/zk-proofs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const j = (await res.json()) as { id?: string; status?: string; error?: string };
+        if (!res.ok) throw new Error(j.error ?? `server answered ${res.status}`);
+        console.log(j.id);
+        console.error(`status ${j.status}; check with: latchkit prove status ${j.id}`);
+        return;
+      }
+      if (pos[1] === "status") {
+        const id = pos[2];
+        if (!id || !/^[A-Za-z0-9_-]{8,40}$/.test(id)) throw new Error("prove status <job-id>");
+        const res = await fetch(`${site}/api/zk-proofs/${id}`);
+        const j = (await res.json()) as { status?: string; error?: string | null; proveSeconds?: number | null; proof?: string | null };
+        if (!res.ok) throw new Error(j.error ?? `server answered ${res.status}`);
+        console.log(j.status);
+        if (j.status === "failed") console.error(j.error ?? "");
+        if (j.status === "ready" && typeof flags.out === "string") {
+          writeFileSync(flags.out, JSON.stringify(j, null, 2) + "\n");
+          console.error(`wrote ${flags.out}${j.proveSeconds ? ` (proved in ${Math.round(j.proveSeconds / 60)} min)` : ""}; next: latchkit calldata zk --job ${flags.out}`);
+        }
+        process.exitCode = j.status === "ready" ? 0 : j.status === "failed" ? 2 : 3;
+        return;
+      }
+      throw new Error("prove request|status");
     }
 
     case "inspect": {
