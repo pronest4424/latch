@@ -43,6 +43,7 @@ const GROUPS: { name: string; items: [string, string][] }[] = [
     name: "More",
     items: [
       ["/console/credits", "Credits"],
+      ["/console/api-keys", "API keys"],
       ["/console/developers", "Developers"],
     ],
   },
