@@ -19,7 +19,7 @@ Every answer is a fact from public chain data at one block, not advice. It never
 | Method and path | Input | What you get |
 |---|---|---|
 | `GET /authority` | `address` | owner, admin, proxy admin, Safe signers, upgradeability, who can upgrade, pause or mint |
-| `GET /exposure-score` | `address` | score 0–100, the reasons, which controlling ECDSA keys have a public key on-chain |
+| `GET /exposure-score` | `address` | score 0–100, the reasons, which controlling ECDSA keys have a public key on-chain, and `complete` (false when a Safe, timelock or owned contract holds power but its signers could not be listed, so their keys are not in the score) |
 | `GET /migration-plan` | `address`, `new_owner` | the ordered calls that move control to a Latch account or LatchControllerV2, and the projected score |
 | `GET /badge` | `address` | `pq_ready`, which Latch contract holds control, the badge SVG link |
 | `POST /watch` | `{address, webhook_url, events?}` | a subscription id and a webhook secret (shown once) |

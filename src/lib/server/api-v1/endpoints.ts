@@ -82,7 +82,12 @@ export async function exposureScore(ctx: Ctx): Promise<Result> {
     data: {
       address: r.target,
       score: r.score,
-      summary: r.score === 0 && !keys.length ? "No exposure found in what we read." : r.summary,
+      // false when a Safe, timelock or owned contract holds power but its signers could not be listed.
+      complete: !r.findings.some((f) => f.title.startsWith("Signers not listed")),
+      summary:
+        r.score === 0 && !keys.length && !r.findings.some((f) => f.title.startsWith("Signers not listed"))
+          ? "No exposure found in what we read."
+          : r.summary,
       reasons: r.findings.map((f) => ({ level: f.level, title: f.title, text: f.text })),
       exposedKeys: keys.filter((n) => n.exposure === "ecdsa-exposed").map(node),
       otherEcdsaKeys: keys.filter((n) => n.exposure !== "ecdsa-exposed").map(node),
