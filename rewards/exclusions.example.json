@@ -1,0 +1,18 @@
+[
+  {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "reason": "burn address"
+  },
+  {
+    "address": "0x0000000000000000000000000000000000000001",
+    "reason": "example: LATCH/WETH liquidity pool (replace with the real pool address)"
+  },
+  {
+    "address": "0x0000000000000000000000000000000000000002",
+    "reason": "example: exchange hot wallet or bridge escrow (replace)"
+  },
+  {
+    "address": "0x0000000000000000000000000000000000000003",
+    "reason": "example: team / treasury / vesting contract (replace)"
+  }
+]
