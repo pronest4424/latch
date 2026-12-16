@@ -120,7 +120,7 @@ export function ApiKeysPanel() {
                 ))}
               </tbody>
             </table>
-            {st && <p className="text-paper-dim">Free tier: {st.free_calls_per_day} calls per day.</p>}
+            {st && <p className="text-paper-dim">Free tier: {st.free_calls_per_day} call{st.free_calls_per_day === 1 ? "" : "s"} per day.</p>}
             {st?.x402.pay_to && (
               <p className="text-paper-dim">
                 Revenue wallet:{" "}

@@ -40,7 +40,7 @@ Then write the allocations, with the week's USDG budget in base units (1 USDG = 
 npx tsx scripts/rewards/snapshot.ts \
   --week 1 --week-start 1797811200 --week-end 1798416000 \
   --exclude rewards/exclusions.json --boost-latch-accounts \
-  --payout-token <USDG address> --amount 2500000000 \
+  --payout-token 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 --amount 2500000000 \
   --archive-rpc https://robinhood.drpc.org
 ```
 
