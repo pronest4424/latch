@@ -1,5 +1,17 @@
 # BENCHMARK: zk-mldsa-groth16
 
+## 00000. Same path through the site's UI and the CLI (2026-12-16)
+
+The console UI and `latchkit`, end to end in production (`contracts/deployments/e2e-zk-4663.ui-job.json`):
+
+1. In a headless browser on the production site, the e2e account's key file was imported on the account page, the
+   operation (send 0.00001 ETH, nonce 3) signed in the sign dialog, and "Pay with a proof" requested job
+   `f0c5a7o8Ue5RSBt5` ([run 49606134526](https://github.com/pronest4424/latch/actions/runs/49606134526)).
+2. Proved in **1,863 s**, **39 minutes** from request to proof; the page then showed "Proof ready" and "Send with proof".
+3. `latchkit prove status` and `latchkit calldata zk --job f0c5a7o8Ue5RSBt5` wrote the calldata; the owner's wallet sent
+   it with `cast send`: tx `0x2e98ba32…b8b4`, block 139,630,202, **286,381 gas**, 708 calldata bytes, about 22.6 hours
+   after the request (the proof's deadline was 24 hours). Account nonce 3 → 4.
+
 ## 0000. Proof requested from the production site (2026-12-15)
 
 The console's "Pay with a proof" path, end to end in production
