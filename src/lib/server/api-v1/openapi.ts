@@ -71,7 +71,7 @@ export const OPENAPI = {
         description: "0 = every authority path ends in a post-quantum key (or no admin key was found); 100 = one exposed ECDSA key controls everything.",
         parameters: [addr(), network],
         security,
-        responses: ok({ address, score: { type: "integer", minimum: 0, maximum: 100 }, summary: { type: "string" }, reasons: { type: "array", items: { type: "object" } }, exposed_keys: { type: "array", items: { type: "object" } } }),
+        responses: ok({ address, score: { type: "integer", minimum: 0, maximum: 100 }, complete: { type: "boolean", description: "false when a Safe, timelock or owned contract holds power but its signers could not be listed, so their keys are not in the score" }, summary: { type: "string" }, reasons: { type: "array", items: { type: "object" } }, exposed_keys: { type: "array", items: { type: "object" } } }),
       },
     },
     "/migration-plan": {

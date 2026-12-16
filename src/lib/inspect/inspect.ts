@@ -510,6 +510,16 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
     const pq = list.filter((n) => n.exposure === "pq");
     const hasUpgrade = edges.some((e) => e.to === target && e.power.startsWith("upgrade"));
     const holdsValue = list.some((n) => n.balanceWei && BigInt(n.balanceWei) > BigInt(0));
+    // A Safe, timelock or owned contract that holds power but whose own signers could not be listed: the keys behind it
+    // are not in the graph, so the score below cannot count them.
+    const unlisted = list.filter((n) => n.address !== target && n.exposure === "inherits" && !edges.some((e) => e.to === n.address));
+    for (const n of unlisted) {
+      findings.push({
+        level: "medium",
+        title: `Signers not listed: ${short(n.address)}`,
+        text: `${n.label} holds power here, but it does not list who can act for it (for a timelock: its proposers), so the keys behind it are not counted. Check its RoleGranted events in the explorer.`,
+      });
+    }
 
     for (const n of exposed) {
       const powers = edges.filter((e) => e.from === n.address).map((e) => e.power);
@@ -561,7 +571,9 @@ export async function inspect(network: NetworkName, rawTarget: string, client = 
     const summary = !ecdsaRoots.length
       ? pq.length
         ? "Every authority path ends in a post-quantum key."
-        : "No key-held authority found (no owner, admin or roles we can read)."
+        : unlisted.length
+          ? `Authority sits with ${unlisted.map((n) => `${n.label} ${short(n.address)}`).join(", ")}, whose signers we could not list. The score only counts keys we found.`
+          : "No key-held authority found (no owner, admin or roles we can read)."
       : `${ecdsaRoots.length} ECDSA key${ecdsaRoots.length === 1 ? "" : "s"} at the bottom of the authority graph, ${exposed.length} with ${exposed.length === 1 ? "its" : "their"} public key already on-chain.`;
 
     return {
